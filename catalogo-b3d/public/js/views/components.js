@@ -1,6 +1,6 @@
-import { esc, ICONS } from '../lib/dom.js';
-import { modelImages } from '../lib/illustrations.js';
-import { CATEGORIES, categoryById } from '../data/categories.js';
+import { esc, ICONS } from '../lib/dom.js?v=__V__';
+import { modelImages } from '../lib/illustrations.js?v=__V__';
+import { CATEGORIES, categoryById } from '../data/categories.js?v=__V__';
 
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5l7 7-7 7-1.4-1.4 4.6-4.6H4v-2h12.2l-4.6-4.6z"/></svg>';
 

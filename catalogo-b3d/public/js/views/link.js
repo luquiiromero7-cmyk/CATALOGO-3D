@@ -1,6 +1,6 @@
-import { esc, ICONS } from '../lib/dom.js';
-import { parseMakerworldUrl } from '../data/search.js';
-import { openQuote } from './quote.js';
+import { esc, ICONS } from '../lib/dom.js?v=__V__';
+import { parseMakerworldUrl } from '../data/search.js?v=__V__';
+import { openQuote } from './quote.js?v=__V__';
 
 // Cotizar un modelo que el cliente encontró por su cuenta en MakerWorld:
 // pega el enlace y se arma el pedido con ese enlace exacto.

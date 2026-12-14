@@ -1,9 +1,9 @@
 // Capa de datos del navegador. Consulta /api/search (función serverless) y, si
 // no está disponible (por ejemplo, abriendo la carpeta con un servidor estático),
 // busca sobre los datos de demostración incluidos en el frontend.
-import { DEMO_MODELS } from '../data/demo-models.js';
-import { CATEGORIES } from '../data/categories.js';
-import { searchModels, makerworldSearchUrl } from '../data/search.js';
+import { DEMO_MODELS } from '../data/demo-models.js?v=__V__';
+import { CATEGORIES } from '../data/categories.js?v=__V__';
+import { searchModels, makerworldSearchUrl } from '../data/search.js?v=__V__';
 
 const known = new Map(DEMO_MODELS.map((m) => [m.id, m]));
 const SS_KEY = 'b3d:models';

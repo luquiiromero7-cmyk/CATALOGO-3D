@@ -1,8 +1,8 @@
-import { esc, ICONS } from '../lib/dom.js';
-import { categoryById } from '../data/categories.js';
-import { search } from '../lib/catalog-client.js';
-import { makerworldSearchUrl } from '../data/search.js';
-import { gridHtml, demoNotice, pillsHtml } from './components.js';
+import { esc, ICONS } from '../lib/dom.js?v=__V__';
+import { categoryById } from '../data/categories.js?v=__V__';
+import { search } from '../lib/catalog-client.js?v=__V__';
+import { makerworldSearchUrl } from '../data/search.js?v=__V__';
+import { gridHtml, demoNotice, pillsHtml } from './components.js?v=__V__';
 
 export async function renderResults(main, params, { setTopSearch }) {
   const q = (params.get('q') || '').trim();

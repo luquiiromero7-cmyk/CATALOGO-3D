@@ -3,7 +3,7 @@
   base = "catalogo-b3d"
   publish = "public"
   functions = "netlify/functions"
-  command = "npm install --omit=dev"
+  command = "npm install --omit=dev && node scripts/stamp-version.mjs"
 
 [functions]
   node_bundler = "esbuild"
@@ -13,14 +13,15 @@
 [template.environment]
   CURATOR_KEY = "Clave del equipo B3D para publicar modelos: inventá una frase larga y secreta, que no figure en ningún ejemplo"
 
+# El navegador siempre consulta si hay una versión nueva (responde rápido si no cambió).
 [[headers]]
   for = "/js/*"
   [headers.values]
-    Cache-Control = "public, max-age=3600"
+    Cache-Control = "public, max-age=0, must-revalidate"
 [[headers]]
   for = "/css/*"
   [headers.values]
-    Cache-Control = "public, max-age=3600"
+    Cache-Control = "public, max-age=0, must-revalidate"
 [[headers]]
   for = "/*"
   [headers.values]

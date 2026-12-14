@@ -1,8 +1,8 @@
-import { esc, ICONS } from '../lib/dom.js';
-import { getModel, relatedTo } from '../lib/catalog-client.js';
-import { modelImages } from '../lib/illustrations.js';
-import { categoryById } from '../data/categories.js';
-import { gridHtml } from './components.js';
+import { esc, ICONS } from '../lib/dom.js?v=__V__';
+import { getModel, relatedTo } from '../lib/catalog-client.js?v=__V__';
+import { modelImages } from '../lib/illustrations.js?v=__V__';
+import { categoryById } from '../data/categories.js?v=__V__';
+import { gridHtml } from './components.js?v=__V__';
 
 export async function renderProduct(main, id) {
   const m = await getModel(id);

@@ -7,10 +7,10 @@
 // (favorito del navegador). Se guarda el enlace, el nombre y la DIRECCIÓN de la
 // imagen original: el catálogo la muestra desde MakerWorld, con atribución y
 // enlace, sin copiarla ni volver a publicarla.
-import { esc } from '../lib/dom.js';
-import { CATEGORIES } from '../data/categories.js';
-import { parseMakerworldUrl } from '../data/search.js';
-import { cardHtml } from './components.js';
+import { esc } from '../lib/dom.js?v=__V__';
+import { CATEGORIES } from '../data/categories.js?v=__V__';
+import { parseMakerworldUrl } from '../data/search.js?v=__V__';
+import { cardHtml } from './components.js?v=__V__';
 
 const KEY_STORAGE = 'b3d:curator-key';
 const LICENSES = [

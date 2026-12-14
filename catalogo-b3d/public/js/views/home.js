@@ -1,5 +1,5 @@
-import { search } from '../lib/catalog-client.js';
-import { gridHtml, demoNotice, categoryTilesHtml, searchFormHtml, bannerHtml, setupBanner, storiesHtml, railsHtml } from './components.js';
+import { search } from '../lib/catalog-client.js?v=__V__';
+import { gridHtml, demoNotice, categoryTilesHtml, searchFormHtml, bannerHtml, setupBanner, storiesHtml, railsHtml } from './components.js?v=__V__';
 
 const MARQUEE = ['Impresión 3D', 'Diseño industrial', 'Fabricación a medida', 'Repuestos', 'Regalos empresariales', 'Rosario'];
 

@@ -1,6 +1,6 @@
-import { esc, ICONS } from '../lib/dom.js';
-import { modelImages } from '../lib/illustrations.js';
-import { COLOR_OPTIONS, DEMO_LINK_TEXT, validateQuote, buildQuoteMessage, buildWhatsappUrl, todayIso } from '../lib/whatsapp.js';
+import { esc, ICONS } from '../lib/dom.js?v=__V__';
+import { modelImages } from '../lib/illustrations.js?v=__V__';
+import { COLOR_OPTIONS, DEMO_LINK_TEXT, validateQuote, buildQuoteMessage, buildWhatsappUrl, todayIso } from '../lib/whatsapp.js?v=__V__';
 
 const SWATCH = {
   'A elección': 'conic-gradient(#E31E24, #F5C518, #3BAA5C, #2F6FDE, #7B4FD6, #E31E24)',

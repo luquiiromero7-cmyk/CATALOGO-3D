@@ -1,14 +1,14 @@
 // Catálogo Casa B3D — enrutador y arranque.
-import { $ } from './lib/dom.js';
-import { genericWhatsappUrl } from './lib/whatsapp.js';
-import { renderHome, renderCategories } from './views/home.js';
-import { renderResults } from './views/results.js';
-import { renderProduct } from './views/product.js';
-import { renderLink } from './views/link.js';
-import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js';
-import { tabbarHtml, topnavHtml } from './views/components.js';
-import { renderCurate } from './views/curate.js';
-import { FALLBACK_IMG } from './lib/dom.js';
+import { $ } from './lib/dom.js?v=__V__';
+import { genericWhatsappUrl } from './lib/whatsapp.js?v=__V__';
+import { renderHome, renderCategories } from './views/home.js?v=__V__';
+import { renderResults } from './views/results.js?v=__V__';
+import { renderProduct } from './views/product.js?v=__V__';
+import { renderLink } from './views/link.js?v=__V__';
+import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js?v=__V__';
+import { tabbarHtml, topnavHtml } from './views/components.js?v=__V__';
+import { renderCurate } from './views/curate.js?v=__V__';
+import { FALLBACK_IMG } from './lib/dom.js?v=__V__';
 
 const main = $('#main');
 const topsearch = $('#topsearch');
