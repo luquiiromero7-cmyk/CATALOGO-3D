@@ -4,7 +4,7 @@ export default async (req) => {
   const url = new URL(req.url);
   const q = (url.searchParams.get('q') || '').slice(0, 120);
   const category = (url.searchParams.get('cat') || '').slice(0, 40);
-  const page = Math.max(1, Math.min(50, Number(url.searchParams.get('page')) || 1));
+  const page = Math.max(1, Math.min(500, Number(url.searchParams.get('page')) || 1));
   try {
     const result = await searchCatalog({ q, category, page, pageSize: 48 });
     return Response.json(result, {

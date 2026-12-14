@@ -709,3 +709,16 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
 
 /* El texto escrito en los buscadores siempre oscuro (el banner tiene texto blanco). */
 .bigsearch input, .topsearch input, .input { color: var(--graphite); caret-color: var(--red); }
+
+/* Números de página */
+.pager { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 26px 0 4px; flex-wrap: wrap; }
+.pager__nums { display: flex; align-items: center; gap: 6px; }
+.pager__num, .pager__step { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 15px; text-decoration: none; color: var(--graphite); background: var(--grey); transition: background .15s, transform .15s; }
+.pager__num:hover, .pager__step:hover { background: var(--grey-2); transform: translateY(-1px); }
+.pager__num.is-current { background: var(--bordo); color: #fff; box-shadow: 0 3px 0 var(--red); }
+.pager__step.is-off { opacity: .4; }
+.pager__gap { color: var(--text-3); padding: 0 2px; }
+@media (max-width: 479px) {
+  .pager__step span { display: none; }
+  .pager__num, .pager__step { min-width: 40px; height: 40px; padding: 0 8px; }
+}

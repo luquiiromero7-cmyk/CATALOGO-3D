@@ -26,9 +26,12 @@ try {
   for (const m of JSON.parse(sessionStorage.getItem(SS_KEY) || '[]')) known.set(m.id, m);
 } catch { /* ignorar */ }
 
-function localSearch({ q = '', cat = '' }) {
-  const items = searchModels(DEMO_MODELS, { q, category: cat, categories: CATEGORIES });
-  return { source: 'demo', isDemo: true, query: q, category: cat, total: items.length, items, makerworldSearchUrl: q ? makerworldSearchUrl(q) : null, notice: null, offline: true };
+export const PAGE_SIZE = 48;
+
+function localSearch({ q = '', cat = '', page = 1 }) {
+  const all = searchModels(DEMO_MODELS, { q, category: cat, categories: CATEGORIES });
+  const items = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  return { source: 'demo', isDemo: true, query: q, category: cat, total: all.length, page, pageSize: PAGE_SIZE, items, makerworldSearchUrl: q ? makerworldSearchUrl(q) : null, notice: null, offline: true };
 }
 
 async function fetchJson(url, ms = 9000) {
@@ -45,17 +48,19 @@ async function fetchJson(url, ms = 9000) {
   }
 }
 
-export async function search({ q = '', cat = '' } = {}) {
-  const key = `${q.trim().toLowerCase()}|${cat}`;
+export async function search({ q = '', cat = '', page = 1 } = {}) {
+  page = Math.max(1, Math.floor(Number(page)) || 1);
+  const key = `${q.trim().toLowerCase()}|${cat}|${page}`;
   if (responseCache.has(key)) return responseCache.get(key);
   let result;
   try {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (cat) params.set('cat', cat);
+    if (page > 1) params.set('page', String(page));
     result = await fetchJson(`/api/search?${params}`);
   } catch {
-    result = localSearch({ q, cat });
+    result = localSearch({ q, cat, page });
   }
   remember(result.items || []);
   responseCache.set(key, result);

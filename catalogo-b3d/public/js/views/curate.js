@@ -110,21 +110,39 @@ export function collectFromMakerworld(origin) {
   box.style.cssText = 'position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);background:#630F0F;color:#fff;font:600 15px/1.3 sans-serif;padding:12px 18px;border-radius:14px;box-shadow:0 6px 0 #E61A1D,0 12px 30px rgba(0,0,0,.35)';
   document.body.appendChild(box);
   var startY = window.scrollY, steps = 0, still = 0, last = 0;
+  var scrollers = function () {
+    return [].slice.call(document.querySelectorAll('main, div, section')).filter(function (el) {
+      if (el.scrollHeight <= el.clientHeight + 50 || el.clientHeight < 200) return false;
+      var o = getComputedStyle(el).overflowY;
+      return (o === 'auto' || o === 'scroll') && el.querySelector('a[href*="/models/"]');
+    });
+  };
+  var loadMore = function () {
+    var re = /^(load more|show more|more|ver más|ver mas|cargar más|cargar mas|mostrar más|mostrar mas)$/i;
+    var btn = [].slice.call(document.querySelectorAll('button, a[role="button"], div[role="button"]')).filter(function (b) {
+      return re.test((b.textContent || '').trim()) && b.offsetParent !== null && !b.disabled;
+    })[0];
+    if (btn) { btn.click(); return true; }
+    return false;
+  };
   var finish = function () {
     var list = collect();
     box.remove();
     window.scrollTo(0, startY);
+    scrollers().forEach(function (el) { el.scrollTop = 0; });
     if (!list.length) { if (win) win.close(); alert('No encontré modelos con imagen en esta página. Probá en una búsqueda de MakerWorld.'); return; }
     var url = origin + '/#/curar?b=' + encodeURIComponent(JSON.stringify(list.slice(0, MAX))) + (keyword ? '&k=' + encodeURIComponent(keyword) : '');
     if (win && !win.closed) win.location.href = url; else location.href = url;
   };
   var step = function () {
     var n = collect().length;
-    box.textContent = 'Casa B3D: ' + n + ' modelos encontrados… (bajando la página)';
+    box.textContent = 'Casa B3D (v2): ' + n + ' modelos encontrados… bajando la página';
     if (n === last) still += 1; else still = 0;
     last = n; steps += 1;
-    if (n >= MAX || still >= 4 || steps >= 40) { finish(); return; }
+    if (n >= MAX || still >= 6 || steps >= 60) { finish(); return; }
     window.scrollBy(0, Math.round(window.innerHeight * 0.85));
+    scrollers().forEach(function (el) { el.scrollTop += Math.round(el.clientHeight * 0.85); });
+    if (still >= 2) loadMore();
     setTimeout(step, 1400);
   };
   step();

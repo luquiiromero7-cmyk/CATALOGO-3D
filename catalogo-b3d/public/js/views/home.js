@@ -44,7 +44,7 @@ export async function renderHome(main) {
   const items = feat.length ? [...feat, ...rest] : res.items;
   const feedItems = items.slice(0, 10);
   main.querySelector('#feed').innerHTML = (res.hasDemo ?? res.isDemo ? demoNotice() : '') + gridHtml(feedItems, { lead: bannerHtml(items) })
-    + (items.length > feedItems.length ? `<p class="feed-more"><a class="btn btn--ghost" href="#/buscar">Ver los ${items.length} modelos</a></p>` : '');
+    + (items.length > feedItems.length ? `<p class="feed-more"><a class="btn btn--ghost" href="#/buscar">Ver los ${res.total} modelos</a></p>` : '');
   main.querySelector('#rails').innerHTML = railsHtml(items);
   main.querySelector('#home-stories').innerHTML = storiesHtml(res.items);
   main.querySelector('#home-cats').innerHTML = categoryTilesHtml(res.items);
