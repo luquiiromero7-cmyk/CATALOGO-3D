@@ -21,7 +21,7 @@ const setLastCat = (v) => { try { localStorage.setItem(CAT_STORAGE, v); } catch 
 function quickLoadHtml() {
   return `<section class="cbox quick" id="quick">
       <h2>Carga rápida por categoría</h2>
-      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Bajá un poco para que carguen las fotos, tocá <b>＋ Agregar a B3D</b> y publicá. La categoría ya queda elegida.</p>
+      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Tocá <b>＋ Agregar a B3D</b> una vez: junta hasta 100 modelos solo. Después confirmás y publicás. La categoría ya queda elegida.</p>
       <div class="quick__list">
         ${CATEGORIES.map((c) => `<div class="quick__row" data-cat="${c.id}">
           <div class="quick__head"><b>${esc(c.name)}</b><span class="quick__count" data-count="${c.id}">…</span></div>
@@ -84,24 +84,50 @@ export function collectFromMakerworld(origin) {
   }
   var idsIn = function (el) { var s = {}; [].forEach.call(el.querySelectorAll('a[href*="/models/"]'), function (a) { var id = modelId(a.getAttribute('href')); if (id) s[id] = 1; }); return Object.keys(s).length; };
   var found = {};
-  [].forEach.call(document.querySelectorAll('a[href*="/models/"]'), function (a) {
-    var id = modelId(a.getAttribute('href'));
-    if (!id) return;
-    var card = a;
-    while (card.parentElement && card.parentElement !== document.body && idsIn(card.parentElement) === 1) card = card.parentElement;
-    var img = [].slice.call(card.querySelectorAll('img')).filter(function (i) { return isMw(imgSrc(i)); })[0];
-    if (!img) return;
-    var item = found[id] || { u: a.href.split(/[?#]/)[0], i: [imgSrc(img)], t: '', a: '' };
-    var title = a.getAttribute('title') || img.getAttribute('alt') || ((a.textContent || '').trim().split('\n')[0]);
-    title = (title || '').replace(/\s+/g, ' ').trim();
-    if (title && title.length < 140 && title.length > item.t.length) item.t = title;
-    var au = card.querySelector('a[href*="/@"]');
-    if (au && !item.a) item.a = ((au.textContent || '').trim() || (au.getAttribute('href').split('/@')[1] || '').split(/[/?#]/)[0]).slice(0, 80);
-    found[id] = item;
-  });
-  var list = Object.keys(found).map(function (k) { return found[k]; }).filter(function (x) { return x.t; });
-  if (!list.length) { alert('No encontré modelos con imagen en esta página. Bajá un poco para que carguen las imágenes y volvé a tocar el botón.'); return; }
-  send('b', list.slice(0, 120));
+  var collect = function () {
+    [].forEach.call(document.querySelectorAll('a[href*="/models/"]'), function (a) {
+      var id = modelId(a.getAttribute('href'));
+      if (!id) return;
+      var card = a;
+      while (card.parentElement && card.parentElement !== document.body && idsIn(card.parentElement) === 1) card = card.parentElement;
+      var img = [].slice.call(card.querySelectorAll('img')).filter(function (i) { return isMw(imgSrc(i)); })[0];
+      if (!img) return;
+      var item = found[id] || { u: a.href.split(/[?#]/)[0], i: [imgSrc(img)], t: '', a: '' };
+      var title = a.getAttribute('title') || img.getAttribute('alt') || ((a.textContent || '').trim().split('\n')[0]);
+      title = (title || '').replace(/\s+/g, ' ').trim();
+      if (title && title.length < 140 && title.length > item.t.length) item.t = title;
+      var au = card.querySelector('a[href*="/@"]');
+      if (au && !item.a) item.a = ((au.textContent || '').trim() || (au.getAttribute('href').split('/@')[1] || '').split(/[/?#]/)[0]).slice(0, 80);
+      found[id] = item;
+    });
+    return Object.keys(found).map(function (k) { return found[k]; }).filter(function (x) { return x.t; });
+  };
+  var MAX = 100;
+  var keyword = new URLSearchParams(location.search).get('keyword') || '';
+  var win = window.open('', '_blank');
+  if (win) { try { win.document.title = 'B3D'; win.document.body.innerHTML = '<p style="font:16px sans-serif;padding:24px">Casa B3D: juntando modelos de MakerWorld…</p>'; } catch (e) { } }
+  var box = document.createElement('div');
+  box.style.cssText = 'position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);background:#630F0F;color:#fff;font:600 15px/1.3 sans-serif;padding:12px 18px;border-radius:14px;box-shadow:0 6px 0 #E61A1D,0 12px 30px rgba(0,0,0,.35)';
+  document.body.appendChild(box);
+  var startY = window.scrollY, steps = 0, still = 0, last = 0;
+  var finish = function () {
+    var list = collect();
+    box.remove();
+    window.scrollTo(0, startY);
+    if (!list.length) { if (win) win.close(); alert('No encontré modelos con imagen en esta página. Probá en una búsqueda de MakerWorld.'); return; }
+    var url = origin + '/#/curar?b=' + encodeURIComponent(JSON.stringify(list.slice(0, MAX))) + (keyword ? '&k=' + encodeURIComponent(keyword) : '');
+    if (win && !win.closed) win.location.href = url; else location.href = url;
+  };
+  var step = function () {
+    var n = collect().length;
+    box.textContent = 'Casa B3D: ' + n + ' modelos encontrados… (bajando la página)';
+    if (n === last) still += 1; else still = 0;
+    last = n; steps += 1;
+    if (n >= MAX || still >= 4 || steps >= 40) { finish(); return; }
+    window.scrollBy(0, Math.round(window.innerHeight * 0.85));
+    setTimeout(step, 1400);
+  };
+  step();
 }
 
 export function bookmarkletCode(origin) {
@@ -129,7 +155,7 @@ function readBulk(params) {
 
 export async function renderCurate(main, params) {
   const bulk = readBulk(params);
-  if (bulk) return renderBulk(main, bulk);
+  if (bulk) return renderBulk(main, bulk, params.get('k') || '');
   const incoming = readIncoming(params) || {};
   const origin = location.origin;
   const hasApi = await fetch('/api/curated', { headers: { Accept: 'application/json' } })
@@ -145,8 +171,8 @@ export async function renderCurate(main, params) {
 
     <section class="cbox">
       <h2>1 · Botón para tu navegador <span class="hint">(una sola vez, en la computadora)</span></h2>
-      <p>Arrastrá este botón a la barra de favoritos. Después, en MakerWorld:</p>
-      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): bajá un poco para que carguen las fotos y tocá el favorito. Se importan <b>todos los modelos visibles</b> con su foto real.</li><li><b>En un modelo</b>: tocá el favorito y se carga solo ese.</li></ul>
+      <p>Arrastrá este botón a la barra de favoritos. <b>Si ya tenías uno, borralo y arrastrá este de nuevo</b> (versión nueva: carga la categoría entera con un clic). Después, en MakerWorld:</p>
+      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): tocá el favorito <b>una sola vez</b>. Baja la página solo, a ritmo de lectura, y junta hasta <b>100 modelos</b> con su foto real. La categoría queda elegida.</li><li><b>En un modelo</b>: tocá el favorito y se carga solo ese.</li></ul>
       <p><a class="btn btn--primary bookmarklet" href="${esc(bookmarkletCode(origin))}" onclick="event.preventDefault();alert('Arrastrá este botón a la barra de favoritos.')">＋ Agregar a B3D</a></p>
       <p class="hint">Sin el botón también funciona: pegá el enlace del modelo y, en MakerWorld, hacé clic derecho sobre la foto → “Copiar dirección de imagen”.</p>
     </section>
@@ -315,7 +341,20 @@ export async function renderCurate(main, params) {
 }
 
 // ── Importación en lote ─────────────────────────────────────────────────────
-function renderBulk(main, items) {
+/** Categoría sugerida para la búsqueda de MakerWorld de la que vienen los modelos. */
+function guessCategory(keyword) {
+  const k = String(keyword || '').trim().toLowerCase();
+  if (k) {
+    const byMw = CATEGORIES.find((c) => (c.mw || []).some((t) => t.toLowerCase() === k));
+    if (byMw) return byMw.id;
+    const byWord = CATEGORIES.find((c) => [...(c.mw || []), ...c.keywords].some((t) => k.includes(t.toLowerCase()) || t.toLowerCase().includes(k)));
+    if (byWord) return byWord.id;
+  }
+  return getLastCat();
+}
+
+function renderBulk(main, items, keyword = '') {
+  const suggested = guessCategory(keyword);
   main.innerHTML = `
   <div class="wrap curate curate--bulk">
     <div class="results-head"><h1>Importar ${items.length} modelos de MakerWorld</h1><p>Destildá los que no quieras. Las imágenes se muestran desde MakerWorld, con su autor y enlace.</p></div>
@@ -327,8 +366,8 @@ function renderBulk(main, items) {
         </div>
         <div class="field" data-field="category">
           <label for="bf-cat">Categoría para todos <span class="req">*</span></label>
-          <select class="input" id="bf-cat" name="category"><option value="">Elegí…</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === getLastCat() ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-          ${getLastCat() ? '<p class="hint">Elegida según tu última búsqueda de “Carga rápida”. Podés cambiarla.</p>' : ''}
+          <select class="input" id="bf-cat" name="category"><option value="">Elegí…</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === suggested ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+          ${suggested ? `<p class="hint">Elegida según la búsqueda${keyword ? ` “${esc(keyword)}”` : ''}. Podés cambiarla.</p>` : ''}
         </div>
         <div class="field" data-field="ack">
           <label class="check"><input type="checkbox" name="ack"> Entiendo que B3D confirma la licencia de cada modelo antes de fabricarlo para vender</label>
