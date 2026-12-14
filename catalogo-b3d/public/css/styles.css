@@ -747,3 +747,6 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
   .how__text { font-size: 13.5px; align-self: start; }
   .how__step:not(:last-child)::after { right: -13px; top: 50%; margin-top: -11px; width: 22px; height: 22px; line-height: 21px; font-size: 16px; }
 }
+.dbg { margin-top: 14px; border: 1.5px dashed var(--grey-2); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+.dbg summary { font-weight: 700; cursor: pointer; color: var(--text-2); }
+.dbg pre { white-space: pre-wrap; word-break: break-word; font-size: 11.5px; line-height: 1.35; margin: 8px 0 0; max-height: 320px; overflow: auto; }

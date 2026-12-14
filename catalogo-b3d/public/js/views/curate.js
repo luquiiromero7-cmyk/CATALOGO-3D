@@ -143,13 +143,26 @@ export function collectFromMakerworld(origin) {
       return !lastA || (lastA.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     })[0];
     if (!b) {
-      var cur = document.querySelector('[aria-current="page"], [class*="pagination"] [class*="active"]');
+      var cur = document.querySelector('[aria-current="page"], [aria-current="true"], [class*="pagin" i] [class*="active" i], [class*="pagin" i] [class*="selected" i], [class*="pagin" i] [class*="current" i]');
       var num = cur ? parseInt((cur.textContent || '').trim(), 10) : NaN;
-      if (!isNaN(num)) b = [].slice.call(document.querySelectorAll('[class*="pagination"] a, [class*="pagination"] button, [class*="pagination"] li')).filter(function (el) { return (el.textContent || '').trim() === String(num + 1) && el.offsetParent !== null; })[0];
+      if (!isNaN(num)) b = [].slice.call(document.querySelectorAll('[class*="pagin" i] a, [class*="pagin" i] button, [class*="pagin" i] li, nav a, nav button')).filter(function (el) { return (el.textContent || '').trim() === String(num + 1) && el.offsetParent !== null; })[0];
+    }
+    if (!b && lastA) {
+      b = [].slice.call(document.querySelectorAll('button, a, [role="button"]')).filter(function (el) {
+        var t = (el.textContent || '').trim();
+        return el.offsetParent !== null && !el.disabled && (lastA.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && /^(>|›|»|→|next|siguiente|next page|página siguiente)$/i.test(t);
+      })[0];
     }
     if (b && !/^(A|BUTTON)$/.test(b.tagName) && b.getAttribute('role') !== 'button') b = b.querySelector('button, a, [role="button"]') || b;
     if (b && pageFails < 2) { save(); b.click(); return true; }
     return false;
+  };
+  var startH = document.documentElement.scrollHeight;
+  var debug = function () {
+    var lastA = lastModelLink();
+    var after = lastA ? [].slice.call(document.querySelectorAll('button, a, [role="button"], li, nav')).filter(function (el) { return el.offsetParent !== null && (lastA.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !el.closest('footer'); }).slice(0, 14) : [];
+    var desc = function (el) { return el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (el.getAttribute('aria-label') ? '[' + el.getAttribute('aria-label') + ']' : '') + ' "' + (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 25) + '"'; };
+    return { v: 3, steps: steps, pages: pages, still: still, pf: pageFails, h: startH + '>' + document.documentElement.scrollHeight, sc: scrollers().length, pag: [].slice.call(document.querySelectorAll('[class*="pagin" i], [class*="pager" i]')).slice(0, 4).map(desc), after: after.map(desc) };
   };
   var finish = function () {
     var list = collect();
@@ -158,7 +171,9 @@ export function collectFromMakerworld(origin) {
     window.scrollTo(0, startY);
     scrollers().forEach(function (el) { el.scrollTop = 0; });
     if (!list.length) { if (win) win.close(); alert('No encontré modelos con imagen en esta página. Probá en una búsqueda de MakerWorld.'); return; }
-    var url = origin + '/#/curar?b=' + encodeURIComponent(JSON.stringify(list.slice(0, MAX))) + (keyword ? '&k=' + encodeURIComponent(keyword) : '');
+    var dbg = '';
+    try { dbg = '&dbg=' + encodeURIComponent(JSON.stringify(debug())); } catch (e) { }
+    var url = origin + '/#/curar?b=' + encodeURIComponent(JSON.stringify(list.slice(0, MAX))) + (keyword ? '&k=' + encodeURIComponent(keyword) : '') + dbg;
     if (win && !win.closed) win.location.href = url; else location.href = url;
   };
   var step = function () {
@@ -202,7 +217,7 @@ function readBulk(params) {
 
 export async function renderCurate(main, params) {
   const bulk = readBulk(params);
-  if (bulk) return renderBulk(main, bulk, params.get('k') || '');
+  if (bulk) return renderBulk(main, bulk, params.get('k') || '', params.get('dbg') || '');
   const incoming = readIncoming(params) || {};
   const origin = location.origin;
   const hasApi = await fetch('/api/curated', { headers: { Accept: 'application/json' } })
@@ -400,7 +415,9 @@ function guessCategory(keyword) {
   return getLastCat();
 }
 
-function renderBulk(main, items, keyword = '') {
+const prettyDbg = (d) => { try { return JSON.stringify(JSON.parse(d), null, 1); } catch { return String(d).slice(0, 2000); } };
+
+function renderBulk(main, items, keyword = '', dbg = '') {
   const suggested = guessCategory(keyword);
   main.innerHTML = `
   <div class="wrap curate curate--bulk">
@@ -421,6 +438,7 @@ function renderBulk(main, items, keyword = '') {
         </div>
         <div class="bulk-actions"><button type="button" class="btn btn--ghost" id="bulk-all">Marcar todos</button><button type="button" class="btn btn--ghost" id="bulk-none">Desmarcar todos</button></div>
       </div>
+      ${dbg ? `<details class="dbg" ${items.length <= 40 ? 'open' : ''}><summary>Datos técnicos del botón (para soporte)</summary>${items.length <= 40 ? '<p class="hint">Si esperabas más modelos, sacá una captura de este recuadro y mandásela a quien te ayuda con el catálogo.</p>' : ''}<pre>${esc(prettyDbg(dbg))}</pre></details>` : ''}
       <div class="bulk-grid">
         ${items.map((m, i) => `<label class="bulk-item">
           <input type="checkbox" name="pick" value="${i}" checked>
