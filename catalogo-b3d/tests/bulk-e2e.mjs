@@ -45,7 +45,8 @@ const rt = await m.locator('#results .card__title').allInnerTexts();
 assert.deepEqual(rt, ['Posavasos modelo 1','Posavasos modelo 2','Posavasos modelo 3','Posavasos modelo 4']);
 assert.equal(await m.locator('#results .notice').count(), 0);
 const src = await m.locator('#results .card img').first().getAttribute('src');
-assert.equal(src, 'https://makerworld.bblmw.com/makerworld/model/X1/cover.jpg?x-oss-process=image/resize,w_400');
+assert.equal(src, 'https://makerworld.bblmw.com/makerworld/model/X1/cover.jpg?x-oss-process=image/resize,w_640'); // se pide en mayor resolución
+assert.equal(await m.locator('#results .card img').first().getAttribute('data-orig'), 'https://makerworld.bblmw.com/makerworld/model/X1/cover.jpg?x-oss-process=image/resize,w_400');
 await m.click('#results .card__title a >> nth=0');
 await m.waitForSelector('#product-title');
 assert.match(await m.locator('.infobox').innerText(), /Diseñador 1[\s\S]*a confirmar[\s\S]*desde MakerWorld/);

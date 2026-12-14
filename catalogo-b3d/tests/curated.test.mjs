@@ -60,3 +60,29 @@ test('API de curaduría: clave obligatoria, alta, búsqueda real sin demo, ficha
   const after = await (await searchFn(new Request('http://x/api/search?q=posavasos'))).json();
   assert.equal(after.source, 'demo');
 });
+
+test('detalles del diseño: se guardan solo los datos válidos', async () => {
+  const { cleanSpecs } = await import('../netlify/functions/lib/curated-store.mjs');
+  assert.deepEqual(cleanSpecs({ dims: '120 × 80 × 45 mm', materials: 'PLA Basic, petg-hf, madera', colors: ['#e61a1dff', 'rojo', 'FFFFFF'], printTime: '3 h 20 min', weight: '45 g', plates: '2' }),
+    { dims: '120 × 80 × 45 mm', materials: ['PLA', 'PETG'], colors: ['#E61A1D', '#FFFFFF'], printTime: '3 h 20 min', weight: '45 g', plates: 2 });
+  assert.equal(cleanSpecs({ dims: '', materials: [], plates: 'x' }), null);
+  const r = validateCurated({ ...good, images: Array.from({ length: 15 }, (_, i) => `https://makerworld.bblmw.com/m/${i}.jpg`), description: 'Línea 1\nLínea 2\n\n\n\nOtra', specs: { materials: ['PLA'] } });
+  assert.equal(r.model.images.length, 12);
+  assert.equal(r.model.description, 'Línea 1\nLínea 2\n\nOtra');
+  assert.deepEqual(r.model.specs, { materials: ['PLA'] });
+});
+
+test('la importación en lote no pisa fotos, descripción, detalles ni licencia ya cargados', async () => {
+  const { mergeModel } = await import('../netlify/functions/lib/curated-store.mjs');
+  const old = { id: 'mw-1', images: ['a', 'b', 'c'], description: 'larga', specs: { dims: '1 × 2 mm' }, license: 'Permite uso comercial', licenseCode: 'comercial', addedAt: 'antes' };
+  const bulk = mergeModel(old, { id: 'mw-1', images: ['a'], description: '', license: 'Uso comercial a confirmar con el autor', licenseCode: 'consultar', category: 'hogar', addedAt: 'ahora' }, { keepRicher: true });
+  assert.deepEqual(bulk.images, ['a', 'b', 'c']);
+  assert.equal(bulk.description, 'larga');
+  assert.deepEqual(bulk.specs, { dims: '1 × 2 mm' });
+  assert.equal(bulk.licenseCode, 'comercial');
+  assert.equal(bulk.category, 'hogar');
+  assert.equal(bulk.addedAt, 'antes');
+  const edit = mergeModel(old, { id: 'mw-1', images: ['z'], licenseCode: 'personal' });
+  assert.deepEqual(edit.images, ['z']);
+  assert.equal(edit.specs, undefined);
+});

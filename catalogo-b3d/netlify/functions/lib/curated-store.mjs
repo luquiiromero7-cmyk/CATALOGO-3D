@@ -64,6 +64,41 @@ export function isMakerworldImage(src) {
 }
 
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+// Igual que clean, pero conserva los saltos de línea (párrafos de la descripción).
+const cleanText = (v, max) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ')
+  .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+
+export const MAX_IMAGES = 12;
+const MATERIALS = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PA', 'PC', 'PVA', 'HIPS', 'PET', 'PP', 'Nylon', 'Resina'];
+
+/**
+ * Detalles técnicos del diseño (medidas, materiales, colores, tiempo, peso,
+ * placas). Todos opcionales: se guarda solo lo que vino y es válido.
+ */
+export function cleanSpecs(input) {
+  if (!input || typeof input !== 'object') return null;
+  const out = {};
+  const dims = clean(input.dims, 60);
+  if (dims) out.dims = dims;
+  const mats = (Array.isArray(input.materials) ? input.materials : String(input.materials || '').split(/[,;/]/))
+    .map((t) => clean(t, 30).toLowerCase())
+    .map((t) => MATERIALS.find((m) => t === m.toLowerCase() || t.startsWith(m.toLowerCase() + ' ') || t.startsWith(m.toLowerCase() + '-') || (m === 'Resina' && /^resin/.test(t))))
+    .filter(Boolean);
+  const matsU = [...new Set(mats)].slice(0, 6);
+  if (matsU.length) out.materials = matsU;
+  const colors = (Array.isArray(input.colors) ? input.colors : String(input.colors || '').split(/[\s,;]+/))
+    .map((c) => String(c || '').trim().replace(/^#?([0-9a-f]{6})([0-9a-f]{2})?$/i, '#$1').toUpperCase())
+    .filter((c) => /^#[0-9A-F]{6}$/.test(c));
+  const colorsU = [...new Set(colors)].slice(0, 10);
+  if (colorsU.length) out.colors = colorsU;
+  const printTime = clean(input.printTime, 24);
+  if (printTime) out.printTime = printTime;
+  const weight = clean(input.weight, 24);
+  if (weight) out.weight = weight;
+  const plates = parseInt(input.plates, 10);
+  if (plates > 0 && plates < 200) out.plates = plates;
+  return Object.keys(out).length ? out : null;
+}
 
 /** Valida y normaliza un modelo enviado desde la página de curaduría. */
 export function validateCurated(input) {
@@ -71,7 +106,7 @@ export function validateCurated(input) {
   const parsed = parseMakerworldUrl(input.makerworldUrl);
   if (!parsed) errors.makerworldUrl = 'Enlace de modelo de MakerWorld inválido.';
   const images = (Array.isArray(input.images) ? input.images : [input.images]).map((s) => clean(s, 600)).filter(Boolean);
-  const okImages = [...new Set(images.filter(isMakerworldImage))].slice(0, 8);
+  const okImages = [...new Set(images.filter(isMakerworldImage))].slice(0, MAX_IMAGES);
   if (!okImages.length) errors.images = 'Falta la imagen (debe ser una dirección de imagen de MakerWorld).';
   const title = clean(input.title, 120);
   if (!title) errors.title = 'Falta el nombre.';
@@ -89,7 +124,7 @@ export function validateCurated(input) {
       isDemo: false,
       curated: true,
       title,
-      description: clean(input.description, 600),
+      description: cleanText(input.description, 4000),
       category,
       tags: clean(input.tags, 200).split(/[,;]/).map((t) => t.trim()).filter(Boolean).slice(0, 12),
       featured: Boolean(input.featured),
@@ -98,15 +133,37 @@ export function validateCurated(input) {
       licenseCode: license,
       makerworldUrl: parsed.url,
       images: okImages,
+      ...(cleanSpecs(input.specs) ? { specs: cleanSpecs(input.specs) } : {}),
       addedAt: new Date().toISOString(),
     },
   };
 }
 
+/**
+ * Combina un modelo ya publicado con datos nuevos. En la importación en lote
+ * (que solo trae la portada) no se pierden las fotos, la descripción ni los
+ * detalles que se cargaron antes desde la página del modelo.
+ */
+export function mergeModel(old, model, { keepRicher = false } = {}) {
+  const next = { ...old, ...model, addedAt: old.addedAt };
+  if (!keepRicher && !model.specs) delete next.specs; // en el formulario se pueden borrar los detalles
+  if (keepRicher) {
+    if ((old.images || []).length > (model.images || []).length) next.images = old.images;
+    if ((old.description || '').length > (model.description || '').length) next.description = old.description;
+    if (old.specs && !model.specs) next.specs = old.specs;
+    if (old.author && !model.author) next.author = old.author;
+    if (old.tags?.length && !model.tags?.length) next.tags = old.tags;
+    if (old.featured && !model.featured) next.featured = true;
+    // El lote no trae licencia (queda "a confirmar"): se respeta la que ya se había revisado.
+    if (old.licenseCode && model.licenseCode === 'consultar') { next.license = old.license; next.licenseCode = old.licenseCode; }
+  }
+  return next;
+}
+
 export async function upsertCurated(model) {
   const list = await listCurated();
   const i = list.findIndex((m) => m.id === model.id);
-  if (i >= 0) list[i] = { ...list[i], ...model, addedAt: list[i].addedAt };
+  if (i >= 0) list[i] = mergeModel(list[i], model);
   else list.unshift(model);
   await saveAll(list);
   return list.length;
@@ -120,7 +177,7 @@ export async function upsertManyCurated(models) {
   for (const model of models) {
     if (byId.has(model.id)) {
       const i = byId.get(model.id);
-      list[i] = { ...list[i], ...model, addedAt: list[i].addedAt };
+      list[i] = mergeModel(list[i], model, { keepRicher: true });
     } else {
       fresh.push(model);
       byId.set(model.id, -1);

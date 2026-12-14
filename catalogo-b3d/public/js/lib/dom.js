@@ -12,3 +12,23 @@ export const ICONS = {
 
 // Imagen de reemplazo si una imagen externa no carga.
 export const FALLBACK_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#F2F2F2"/><g fill="none" stroke="#B9BCC2" stroke-width="10" stroke-linejoin="round"><path d="M200 120 285 165v95l-85 45-85-45v-95z"/><path d="M115 165l85 45 85-45M200 210v95"/></g><text x="200" y="350" font-family="Arial, sans-serif" font-size="20" fill="#8A8E96" text-anchor="middle">Imagen en MakerWorld</text></svg>');
+
+/**
+ * MakerWorld sirve sus fotos desde un servidor de imágenes que las achica según
+ * la dirección (…?x-oss-process=image/resize,w_400…). Las listas guardan la
+ * versión chica, así que acá pedimos la misma foto a mayor tamaño. Si la
+ * versión grande no cargara, se vuelve a la original (atributo data-orig).
+ */
+export function hiRes(src, w = 800) {
+  const s = String(src || '');
+  if (!/^https:\/\/[^/?#]*bblmw\.com\//i.test(s)) return s;
+  if (!/[?&]x-oss-process=/.test(s)) return s;
+  if (/resize,[^/&#]*/.test(s)) return s.replace(/resize,[^/&#]*/, `resize,w_${w}`);
+  return s;
+}
+
+/** Atributos src + data-orig de una imagen de MakerWorld en alta resolución. */
+export function imgSrc(src, w = 800) {
+  const big = hiRes(src, w);
+  return big === src ? `src="${esc(src)}"` : `src="${esc(big)}" data-orig="${esc(src)}"`;
+}

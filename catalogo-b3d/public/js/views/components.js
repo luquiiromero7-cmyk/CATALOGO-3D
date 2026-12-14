@@ -1,4 +1,4 @@
-import { esc, ICONS } from '../lib/dom.js?v=__V__';
+import { esc, ICONS, imgSrc } from '../lib/dom.js?v=__V__';
 import { modelImages } from '../lib/illustrations.js?v=__V__';
 import { CATEGORIES, categoryById } from '../data/categories.js?v=__V__';
 
@@ -19,7 +19,7 @@ export function cardHtml(m) {
     <a class="card__img" href="${href}" tabindex="-1" aria-hidden="true">
       ${m.isDemo ? '<span class="badge" title="Modelo de demostración">DEMO</span>' : ''}
       ${cat ? `<span class="badge badge--src">${esc(cat.short)}</span>` : ''}
-      <img src="${esc(img.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="400" height="400" ${img.illustrative ? '' : 'data-fallback'}>
+      <img ${img.illustrative ? `src="${esc(img.src)}"` : imgSrc(img.src, 640)} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="400" height="400" ${img.illustrative ? '' : 'data-fallback'}>
     </a>
     <div class="card__body">
       <h3 class="card__title"><a href="${href}">${esc(m.title)}</a></h3>
@@ -61,7 +61,7 @@ export function categoryTilesHtml(items = [], { all = false } = {}) {
       const src = thumbs[c.id];
       const n = counts[c.id] || 0;
       return `<a class="cat ${src ? 'cat--photo' : `cat--plain cat--t${i % 3}`}" href="#/buscar?cat=${c.id}">
-        ${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback width="200" height="200">` : `<b class="cat__mono" aria-hidden="true">${esc(c.short.charAt(0))}</b>`}
+        ${src ? `<img ${imgSrc(src, 480)} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback width="200" height="200">` : `<b class="cat__mono" aria-hidden="true">${esc(c.short.charAt(0))}</b>`}
         <span class="cat__name">${esc(c.name)}${n ? `<small>${n} modelo${n === 1 ? '' : 's'}</small>` : ''}</span>
       </a>`;
     }).join('')}
@@ -100,7 +100,7 @@ export function bannerHtml(items = []) {
       ${SLIDES.map((s, i) => {
         const pics = photos.slice(i * 2, i * 2 + 2);
         return `<a class="slide slide--${s.tone} ${pics.length ? 'slide--pics' : ''}" href="${s.href}" aria-label="${esc(s.title)}" data-i="${i}">
-        ${pics.length ? `<div class="slide__art" aria-hidden="true">${pics.map((src, j) => `<img class="slide__pic slide__pic--${j}" src="${esc(src)}" alt="" referrerpolicy="no-referrer" data-fallback loading="lazy">`).join('')}</div>` : ''}
+        ${pics.length ? `<div class="slide__art" aria-hidden="true">${pics.map((src, j) => `<img class="slide__pic slide__pic--${j}" ${imgSrc(src, 640)} alt="" referrerpolicy="no-referrer" data-fallback loading="lazy">`).join('')}</div>` : ''}
         <div class="slide__text">
           <span class="slide__kicker">${esc(s.kicker)}</span>
           <strong class="slide__title">${esc(s.title)}</strong>
@@ -180,7 +180,7 @@ export function storiesHtml(items = []) {
       <a class="story story--all" href="#/buscar"><span class="story__ring"><span class="story__pic"><b>Todo</b></span></span><span class="story__name">Ver todo</span></a>
       ${CATEGORIES.map((c, i) => {
         const src = thumbs[c.id];
-        return `<a class="story" href="#/buscar?cat=${c.id}"><span class="story__ring"><span class="story__pic story__pic--t${i % 3}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback>` : `<b>${esc(c.short.charAt(0))}</b>`}</span></span><span class="story__name">${esc(c.short)}</span></a>`;
+        return `<a class="story" href="#/buscar?cat=${c.id}"><span class="story__ring"><span class="story__pic story__pic--t${i % 3}">${src ? `<img ${imgSrc(src, 240)} alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback>` : `<b>${esc(c.short.charAt(0))}</b>`}</span></span><span class="story__name">${esc(c.short)}</span></a>`;
       }).join('')}
     </div>
   </nav>`;

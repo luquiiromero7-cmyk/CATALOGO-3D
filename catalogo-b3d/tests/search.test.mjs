@@ -48,3 +48,12 @@ test('enlaces de MakerWorld pegados: se valida y se conserva el enlace exacto', 
 test('enlace de búsqueda en MakerWorld', () => {
   assert.equal(makerworldSearchUrl('porta celular'), 'https://makerworld.com/es/search/models?keyword=porta%20celular');
 });
+
+test('las fotos de MakerWorld se piden en alta resolución', async () => {
+  const { hiRes, imgSrc } = await import('../public/js/lib/dom.js');
+  const small = 'https://makerworld.bblmw.com/makerworld/model/US1/design/a.jpg?x-oss-process=image/resize,w_400,h_400/format,webp';
+  assert.equal(hiRes(small, 1400), 'https://makerworld.bblmw.com/makerworld/model/US1/design/a.jpg?x-oss-process=image/resize,w_1400/format,webp');
+  assert.equal(hiRes('https://makerworld.bblmw.com/a.jpg', 1400), 'https://makerworld.bblmw.com/a.jpg');
+  assert.equal(hiRes('https://otro.com/a.jpg?x-oss-process=image/resize,w_400', 1400), 'https://otro.com/a.jpg?x-oss-process=image/resize,w_400');
+  assert.match(imgSrc(small, 800), /src="[^"]*w_800[^"]*" data-orig="[^"]*w_400,h_400/);
+});

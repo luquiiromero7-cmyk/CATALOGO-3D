@@ -176,7 +176,10 @@ window.addEventListener('scroll', () => {
 // Si una imagen de MakerWorld no carga, se muestra un reemplazo neutro.
 document.addEventListener('error', (e) => {
   const img = e.target;
-  if (img instanceof HTMLImageElement && img.hasAttribute('data-fallback') && img.src !== FALLBACK_IMG) img.src = FALLBACK_IMG;
+  if (!(img instanceof HTMLImageElement)) return;
+  const orig = img.getAttribute('data-orig');
+  if (orig && img.src !== orig) { img.removeAttribute('data-orig'); img.removeAttribute('srcset'); img.src = orig; return; }
+  if (img.hasAttribute('data-fallback') && img.src !== FALLBACK_IMG) img.src = FALLBACK_IMG;
 }, true);
 
 window.addEventListener('hashchange', route);

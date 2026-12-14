@@ -69,17 +69,81 @@ const setKey = (v) => { try { localStorage.setItem(KEY_STORAGE, v); } catch { /*
 export function collectFromMakerworld(origin) {
   if (!/(^|\.)makerworld\.com$/.test(location.hostname)) { alert('Usá este botón en una página de MakerWorld.'); return; }
   var meta = function (n) { var el = document.querySelector('meta[property="' + n + '"]') || document.querySelector('meta[name="' + n + '"]'); return el ? el.content || '' : ''; };
-  var imgSrc = function (img) { return img.currentSrc || img.src || img.getAttribute('data-src') || ''; };
+  var imgSrc = function (img) {
+    var best = '', bw = 0;
+    var re = /(\S+)\s+(\d+(?:\.\d+)?)[wx]/g, mm, ss = img.getAttribute('srcset') || '';
+    while ((mm = re.exec(ss))) { var w = parseFloat(mm[2]) || 0; if (w > bw) { bw = w; best = mm[1].replace(/^,+/, ''); } }
+    try { if (best) best = new URL(best, location.href).href; } catch (e) { best = ''; }
+    return best || img.currentSrc || img.src || img.getAttribute('data-src') || '';
+  };
+  var big = function (src) { return String(src || '').replace(/resize,[^/&#]*/, 'resize,w_1600'); };
   var isMw = function (src) { return /^https:\/\/[^/]*(bblmw\.com|makerworld\.com)\//.test(src); };
   var modelId = function (href) { var m = /\/models\/(\d+)/.exec(href || ''); return m ? m[1] : null; };
   var here = modelId(location.pathname);
   var send = function (key, data) { window.open(origin + '/#/curar?' + key + '=' + encodeURIComponent(JSON.stringify(data)), '_blank'); };
   if (here) {
-    var imgs = [meta('og:image')].concat([].slice.call(document.images).filter(function (i) { return isMw(imgSrc(i)) && i.naturalWidth >= 300; }).map(imgSrc)).filter(Boolean);
+    var nd = null;
+    try { nd = JSON.parse((document.getElementById('__NEXT_DATA__') || {}).textContent || 'null'); } catch (e) { nd = null; }
+    var seen = [];
+    var findDesign = function (o, depth) {
+      if (!o || typeof o !== 'object' || depth > 12 || seen.indexOf(o) >= 0) return null;
+      seen.push(o);
+      if (!Array.isArray(o) && String(o.id) === here && (o.title || o.name)) return o;
+      for (var k in o) { var r = findDesign(o[k], depth + 1); if (r) return r; }
+      return null;
+    };
+    var design = nd ? findDesign(nd, 0) : null;
+    var pics = [], fil = [], desc = '', time = 0, weight = 0, plates = 0;
+    var MAT = /^(PLA|PETG|TPU|ABS|ASA|PA|PC|PVA|HIPS|PET|PP|NYLON|RESIN)(\b|[-_ ])/i;
+    var walk = function (o, key, depth) {
+      if (!o || typeof o !== 'object' || depth > 10) return;
+      if (Array.isArray(o)) {
+        if (/pictures?$|images?$|photos?$/i.test(key || '')) o.forEach(function (p) { var u = typeof p === 'string' ? p : p && (p.url || p.src || p.imageUrl || p.pictureUrl); if (u && isMw(u)) pics.push(u); });
+        if (/^plates$/i.test(key || '') && !plates) plates = o.length;
+        o.forEach(function (v) { walk(v, key, depth + 1); });
+        return;
+      }
+      var mat = o.type || o.filamentType || o.material || o.materialType;
+      var col = o.color || o.colorHex || o.filamentColor;
+      if (typeof mat === 'string' && MAT.test(mat)) fil.push({ m: mat, c: typeof col === 'string' ? col : '' });
+      for (var k in o) {
+        var v = o[k];
+        if (typeof v === 'string' && /^(summary|description|details|content)$/i.test(k) && v.length > desc.length) desc = v;
+        else if (typeof v === 'number' && v > 0) {
+          if (!time && /^(prediction|printTime|estimatedTime|printDuration)$/i.test(k)) time = v;
+          else if (!weight && /^(weight|totalWeight|filamentWeight)$/i.test(k)) weight = v;
+          else if (!plates && /^(plateCnt|plateCount|plateNum)$/i.test(k)) plates = v;
+        } else if (v && typeof v === 'object') walk(v, k, depth + 1);
+      }
+    };
+    if (design) walk(design, '', 0);
+    var toText = function (html) {
+      var box = document.createElement('div');
+      box.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<li[^>]*>/gi, '• ');
+      return (box.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n').trim();
+    };
+    var text = toText(desc) || meta('og:description');
+    var dimRe = /(\d+(?:[.,]\d+)?)\s*(?:mm|cm)?\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(?:mm|cm)?(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?\s*(mm|cm)\b/i;
+    var dm = dimRe.exec(text) || dimRe.exec((document.querySelector('main') || document.body).innerText || '');
+    var mats = [], cols = [];
+    fil.forEach(function (f) { var m = MAT.exec(f.m)[1].toUpperCase(); if (m === 'NYLON') m = 'PA'; if (mats.indexOf(m) < 0) mats.push(m); if (/^#?[0-9a-f]{6}([0-9a-f]{2})?$/i.test(f.c)) { var c = '#' + f.c.replace('#', '').slice(0, 6).toUpperCase(); if (cols.indexOf(c) < 0) cols.push(c); } });
+    if (!mats.length) { var tm = text.match(/\b(PLA|PETG|TPU|ABS|ASA|resin)\b/gi) || []; tm.forEach(function (t) { t = t.toUpperCase(); if (mats.indexOf(t) < 0) mats.push(t); }); }
+    if (time > 100000) time = Math.round(time / 1000);
+    var specs = {};
+    if (dm) specs.dims = dm[1] + ' × ' + dm[2] + (dm[3] ? ' × ' + dm[3] : '') + ' ' + dm[4].toLowerCase();
+    if (mats.length) specs.materials = mats.slice(0, 6);
+    if (cols.length) specs.colors = cols.slice(0, 10);
+    if (time) specs.printTime = (time >= 3600 ? Math.floor(time / 3600) + ' h ' : '') + Math.round((time % 3600) / 60) + ' min';
+    if (weight) specs.weight = Math.round(weight) + ' g';
+    if (plates) specs.plates = plates;
+    var dom = [].slice.call(document.images).filter(function (i) { return isMw(imgSrc(i)) && i.naturalWidth >= 300 && !/avatar|\/icon|logo/i.test(imgSrc(i)); }).map(imgSrc);
+    var imgs = pics.concat([meta('og:image')]).concat(dom).filter(Boolean).map(big);
+    var uniq = [], keys = {};
+    imgs.forEach(function (u) { var k = u.split('?')[0]; if (!keys[k]) { keys[k] = 1; uniq.push(u); } });
     var author = '';
     var al = document.querySelector('main a[href*="/@"]') || document.querySelector('a[href*="/@"]');
     if (al) author = (al.textContent || '').trim() || (al.getAttribute('href').split('/@')[1] || '').split(/[/?#]/)[0];
-    send('d', { u: location.href.split(/[?#]/)[0], t: (meta('og:title') || document.title).replace(/\s*[|\-–]\s*MakerWorld.*$/i, ''), i: Array.from(new Set(imgs)).slice(0, 8), x: meta('og:description').slice(0, 400), a: author });
+    send('d', { u: location.href.split(/[?#]/)[0], t: (meta('og:title') || document.title).replace(/\s*[|\-–]\s*MakerWorld.*$/i, ''), i: uniq.slice(0, 12), x: text.slice(0, 4000), a: author, s: specs });
     return;
   }
   var idsIn = function (el) { var s = {}; [].forEach.call(el.querySelectorAll('a[href*="/models/"]'), function (a) { var id = modelId(a.getAttribute('href')); if (id) s[id] = 1; }); return Object.keys(s).length; };
@@ -200,7 +264,7 @@ function readIncoming(params) {
   try {
     const d = JSON.parse(params.get('d') || 'null');
     if (!d) return null;
-    return { makerworldUrl: d.u || '', title: d.t || '', images: Array.isArray(d.i) ? d.i : [], description: d.x || '', author: d.a || '' };
+    return { makerworldUrl: d.u || '', title: d.t || '', images: Array.isArray(d.i) ? d.i : [], description: d.x || '', author: d.a || '', specs: d.s && typeof d.s === 'object' ? d.s : {} };
   } catch {
     return null;
   }
@@ -237,7 +301,7 @@ export async function renderCurate(main, params) {
     <section class="cbox">
       <h2>1 · Botón para tu navegador <span class="hint">(una sola vez, en la computadora)</span></h2>
       <p>Arrastrá este botón a la barra de favoritos. <b>Si ya tenías uno, borralo y arrastrá este de nuevo</b> (versión nueva: carga la categoría entera con un clic). Después, en MakerWorld:</p>
-      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): tocá el favorito <b>una sola vez</b>. Baja la página solo, a ritmo de lectura, y junta hasta <b>120 modelos</b> (pasa de página solo si hace falta) con su foto real. La categoría queda elegida.</li><li><b>En un modelo</b>: tocá el favorito y se carga solo ese.</li></ul>
+      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): tocá el favorito <b>una sola vez</b>. Baja la página solo, a ritmo de lectura, y junta hasta <b>120 modelos</b> (pasa de página solo si hace falta) con su foto real. La categoría queda elegida.</li><li><b>En un modelo</b>: tocá el favorito y se carga ese modelo <b>completo</b>, con todas sus fotos en alta calidad, la descripción del autor y los detalles (medidas, materiales, colores, tiempo, peso, placas). Si ya estaba publicado, se actualiza sin perder la categoría ni la licencia.</li></ul><p class="hint">Las búsquedas y categorías de MakerWorld solo muestran la foto de portada. Para sumar las demás fotos y los detalles, abrí el modelo y tocá el favorito ahí. También podés completar los detalles a mano con “Editar” en la lista de publicados.</p>
       <p><a class="btn btn--primary bookmarklet" href="${esc(bookmarkletCode(origin))}" onclick="event.preventDefault();alert('Arrastrá este botón a la barra de favoritos.')">＋ Agregar a B3D</a></p>
       <p class="hint">Sin el botón también funciona: pegá el enlace del modelo y, en MakerWorld, hacé clic derecho sobre la foto → “Copiar dirección de imagen”.</p>
     </section>
@@ -288,9 +352,21 @@ export async function renderCurate(main, params) {
           <p class="error" id="cerr-licenseChecked"></p>
         </div>
         <div class="field">
-          <label for="cf-desc">Descripción <span class="hint">(opcional, con tus palabras)</span></label>
-          <textarea class="input" id="cf-desc" name="description" maxlength="600" rows="2">${esc(incoming.description || '')}</textarea>
+          <label for="cf-desc">Descripción <span class="hint">(opcional; el favorito trae la del autor)</span></label>
+          <textarea class="input" id="cf-desc" name="description" maxlength="4000" rows="4">${esc(incoming.description || '')}</textarea>
         </div>
+        <fieldset class="field specs-form">
+          <legend>Detalles del diseño <span class="hint">(opcional; completá o corregí lo que haga falta)</span></legend>
+          <div class="specs-form__grid">
+            <label>Medidas<input class="input" name="s_dims" maxlength="60" value="${esc((incoming.specs || {}).dims || '')}" placeholder="120 × 80 × 45 mm"></label>
+            <label>Materiales<input class="input" name="s_materials" maxlength="80" value="${esc(((incoming.specs || {}).materials || []).join(', '))}" placeholder="PLA, PETG"></label>
+            <label>Colores <span class="hint">(códigos #RRGGBB)</span><input class="input" name="s_colors" maxlength="120" value="${esc(((incoming.specs || {}).colors || []).join(', '))}" placeholder="#E61A1D, #FFFFFF"></label>
+            <label>Tiempo de impresión<input class="input" name="s_printTime" maxlength="24" value="${esc((incoming.specs || {}).printTime || '')}" placeholder="3 h 20 min"></label>
+            <label>Peso aproximado<input class="input" name="s_weight" maxlength="24" value="${esc((incoming.specs || {}).weight || '')}" placeholder="45 g"></label>
+            <label>Placas<input class="input" name="s_plates" type="number" min="1" max="199" value="${esc((incoming.specs || {}).plates || '')}" placeholder="1"></label>
+          </div>
+          <div class="specs-form__sw" id="cf-swatches" aria-hidden="true"></div>
+        </fieldset>
         <div class="field">
           <label for="cf-tags">Palabras para el buscador <span class="hint">(separadas por coma)</span></label>
           <input class="input" id="cf-tags" name="tags" maxlength="200" placeholder="posavasos, cocina, regalo">
@@ -327,10 +403,20 @@ export async function renderCurate(main, params) {
       featured: fd.get('featured') === 'on',
       description: String(fd.get('description') || '').trim(),
       tags: String(fd.get('tags') || '').trim(),
+      specs: {
+        dims: String(fd.get('s_dims') || '').trim(),
+        materials: String(fd.get('s_materials') || '').split(/[,;/]/).map((t) => t.trim()).filter(Boolean),
+        colors: String(fd.get('s_colors') || '').split(/[\s,;]+/).map((t) => t.trim()).filter(Boolean),
+        printTime: String(fd.get('s_printTime') || '').trim(),
+        weight: String(fd.get('s_weight') || '').trim(),
+        plates: String(fd.get('s_plates') || '').trim(),
+      },
     };
   };
   const preview = () => {
     const v = val();
+    main.querySelector('#cf-swatches').innerHTML = v.specs.colors.filter((c) => /^#?[0-9a-f]{6}$/i.test(c))
+      .map((c) => `<i style="background:${c.startsWith('#') ? c : `#${c}`}"></i>`).join('');
     const parsed = parseMakerworldUrl(v.makerworldUrl);
     main.querySelector('#cur-card').innerHTML = `<div class="grid grid--one">${cardHtml({
       id: parsed ? `mw-${parsed.id}` : 'preview', isDemo: false, title: v.title || 'Nombre del modelo', description: v.description,
@@ -389,10 +475,54 @@ export async function renderCurate(main, params) {
     if (!hasApi) return;
     const box = main.querySelector('#cur-list');
     const list = await fetch('/api/curated').then((r) => r.json()).catch(() => []);
+    const first = !prefilled;
+    prefilled = true;
     if (!list.length) { box.innerHTML = '<p class="hint">Todavía no hay modelos reales. Mientras tanto el catálogo muestra los de demostración.</p>'; return; }
-    box.innerHTML = `<ul class="cur-list">${list.map((m) => `<li><img src="${esc(m.images[0])}" alt="" referrerpolicy="no-referrer" data-fallback><a href="#/modelo/${esc(m.id)}">${esc(m.title)}</a><button type="button" class="btn btn--ghost" data-del="${esc(m.id)}">Quitar</button></li>`).join('')}</ul>`;
+    box.innerHTML = `<ul class="cur-list">${list.map((m) => `<li><img src="${esc(m.images[0])}" alt="" referrerpolicy="no-referrer" data-fallback><a href="#/modelo/${esc(m.id)}">${esc(m.title)}</a><span class="cur-list__meta">${(m.images || []).length} foto${(m.images || []).length === 1 ? '' : 's'}${m.specs ? ' · con detalles' : ''}</span><button type="button" class="btn btn--ghost" data-edit="${esc(m.id)}">Editar</button><button type="button" class="btn btn--ghost" data-del="${esc(m.id)}">Quitar</button></li>`).join('')}</ul>`;
+    published = list;
+    // Si el modelo que llega del favorito ya estaba publicado, se completan los datos que el favorito no trae.
+    // Solo en la primera carga (no después de publicar).
+    const cur = first && incomingId && list.find((m) => m.id === incomingId);
+    if (cur) fillForm(cur, { keepIncoming: true });
+  }
+  let published = [];
+  let prefilled = false;
+  const incomingParsed = parseMakerworldUrl(incoming.makerworldUrl || '');
+  const incomingId = incomingParsed ? `mw-${incomingParsed.id}` : '';
+  function fillForm(m, { keepIncoming = false } = {}) {
+    const set = (name, value, onlyIfEmpty = false) => {
+      const el = form.elements[name];
+      if (!el || (onlyIfEmpty && el.value)) return;
+      el.value = value ?? '';
+    };
+    const k = keepIncoming; // con datos recién traídos de MakerWorld, solo se completa lo que falta
+    set('makerworldUrl', m.makerworldUrl, k);
+    set('images', (m.images || []).join('\n'), k);
+    set('title', m.title, k);
+    set('author', m.author || '', k);
+    set('category', m.category);
+    set('description', m.description || '', k);
+    set('tags', (m.tags || []).join(', '), k);
+    const sp = m.specs || {};
+    set('s_dims', sp.dims || '', k);
+    set('s_materials', (sp.materials || []).join(', '), k);
+    set('s_colors', (sp.colors || []).join(', '), k);
+    set('s_printTime', sp.printTime || '', k);
+    set('s_weight', sp.weight || '', k);
+    set('s_plates', sp.plates || '', k);
+    const lic = form.querySelector(`input[name="license"][value="${m.licenseCode}"]`);
+    if (lic) lic.checked = true;
+    form.elements.featured.checked = Boolean(m.featured);
+    status.textContent = 'Este modelo ya está publicado: al guardar se actualiza. Marcá de nuevo “Revisé la licencia”.';
+    preview();
   }
   main.addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-edit]');
+    if (ed) {
+      const m = published.find((x) => x.id === ed.dataset.edit);
+      if (m) { fillForm(m); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      return;
+    }
     const b = e.target.closest('[data-del]');
     if (!b) return;
     const key = getKey();
