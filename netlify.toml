@@ -11,7 +11,7 @@
 
 # Al usar el botón "Deploy to Netlify", se pide esta clave en una casilla.
 [template.environment]
-  CURATOR_KEY = "Clave del equipo B3D para publicar modelos (inventá una frase larga, por ejemplo: rosario-b3d-impresion-2027)"
+  CURATOR_KEY = "Clave del equipo B3D para publicar modelos: inventá una frase larga y secreta, que no figure en ningún ejemplo"
 
 [[headers]]
   for = "/js/*"

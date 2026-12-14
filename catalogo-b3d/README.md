@@ -71,7 +71,7 @@ Funciones que se publican:
 
 ## 3. Logotipo
 
-El catálogo **no redibuja el logo**. Copiá el logo oficial en `public/assets/brand/logo-b3d.png` (ver `public/assets/brand/README.md`). Mientras no esté, se muestra un texto provisorio "CASA B3D".
+El catálogo usa el **logo oficial sin redibujar** (`public/assets/brand/logo-b3d.png`, recortado del original). Los íconos de la pestaña y del celular son un recorte del "3" del logo. La interfaz usa los colores del logo: rojo `#E61A1D` y bordó `#630F0F`. Ver `public/assets/brand/README.md`.
 
 ---
 

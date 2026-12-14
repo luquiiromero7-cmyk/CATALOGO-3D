@@ -1,12 +1,12 @@
 // Catálogo Casa B3D — enrutador y arranque.
 import { $ } from './lib/dom.js';
 import { genericWhatsappUrl } from './lib/whatsapp.js';
-import { renderHome } from './views/home.js';
+import { renderHome, renderCategories } from './views/home.js';
 import { renderResults } from './views/results.js';
 import { renderProduct } from './views/product.js';
 import { renderLink } from './views/link.js';
 import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js';
-import { sideHtml } from './views/components.js';
+import { sideHtml, tabbarHtml } from './views/components.js';
 import { renderCurate } from './views/curate.js';
 import { FALLBACK_IMG } from './lib/dom.js';
 
@@ -17,6 +17,8 @@ let current = { view: null, key: null, model: null };
 let lastListHash = '#/';
 
 $('#side').innerHTML = sideHtml();
+$('#tabbar').innerHTML = tabbarHtml();
+$('#wa-tab').href = genericWhatsappUrl();
 $('#wa-side').href = genericWhatsappUrl();
 $('#wa-direct').href = genericWhatsappUrl();
 $('#wa-footer').href = genericWhatsappUrl();
@@ -62,6 +64,7 @@ async function route() {
   const { parts, params } = parseHash();
   const [section, id, action] = parts;
   document.body.classList.remove('has-cta');
+  document.body.classList.toggle('is-curate', section === 'curar');
 
   // Ficha de producto (con o sin el formulario abierto).
   if (section === 'modelo' && id) {
@@ -99,6 +102,9 @@ async function route() {
   } else if (section === 'enlace') {
     showTopSearch(true);
     renderLink(main);
+  } else if (section === 'categorias') {
+    showTopSearch(true);
+    await renderCategories(main);
   } else {
     lastListHash = '#/';
     showTopSearch(false);
@@ -117,6 +123,7 @@ function markNav() {
   let key = 'home';
   if (parts[0] === 'buscar') key = params.get('cat') ? `cat-${params.get('cat')}` : 'all';
   else if (parts[0] === 'enlace') key = 'enlace';
+  else if (parts[0] === 'categorias') key = 'categorias';
   else if (parts[0] === 'modelo') key = '';
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === key));
 }

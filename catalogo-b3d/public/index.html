@@ -6,14 +6,15 @@
   <title>Catálogo Casa B3D · Fabricación 3D a medida</title>
   <meta name="claude:search" content="Catálogo digital de modelos 3D de Casa B3D para buscar productos, explorar por categoría y pedir una cotización por WhatsApp. Diseño claro con barra de categorías, carrusel de novedades y cuadrícula de modelos, al estilo de una biblioteca de modelos 3D.">
   <meta name="description" content="Buscá entre miles de posibilidades para fabricar en 3D y pedí tu cotización por WhatsApp a Casa B3D.">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#630F0F">
   <meta property="og:title" content="Catálogo Casa B3D">
   <meta property="og:description" content="Encontrá lo que estás buscando y pedí tu cotización por WhatsApp.">
-  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/brand/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/brand/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -21,8 +22,8 @@
   <header class="topbar" id="topbar">
     <div class="topbar__inner">
       <a class="brand" href="#/" aria-label="Casa B3D · inicio">
-        <!-- Logotipo oficial: colocar el archivo en public/assets/brand/logo-b3d.png (ver README de esa carpeta). -->
-        <img class="brand__logo" src="assets/brand/logo-b3d.png" alt="Casa B3D" width="120" height="40"
+        <!-- Logotipo oficial de Casa B3D (archivo original, solo recortado: ver assets/brand/README.md). -->
+        <img class="brand__logo" src="assets/brand/logo-b3d.png" alt="Casa B3D" width="315" height="329"
              onerror="this.hidden=true;this.nextElementSibling.hidden=false">
         <span class="brand__text" hidden><small>CASA</small>B3D</span>
       </a>
@@ -55,6 +56,8 @@
   </footer>
   </div>
   </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="Navegación principal"></nav>
 
   <div class="sheet" id="sheet" hidden>
     <div class="sheet__backdrop" data-close></div>
