@@ -33,7 +33,7 @@ export function cardHtml(m) {
 }
 
 export function gridHtml(items, { lead = '' } = {}) {
-  return `<div class="grid">${lead}${items.map(cardHtml).join('')}</div>`;
+  return `<div class="grid">${lead}${items.map((m, i) => cardHtml(m).replace('<article class="card"', `<article class="card" style="--i:${Math.min(i, 11)}"`)).join('')}</div>`;
 }
 
 export function demoNotice() {
@@ -147,26 +147,6 @@ export function searchFormHtml({ value = '', id = 'bigsearch', autofocus = false
   </form>`;
 }
 
-export function sideHtml() {
-  const link = (href, label, icon, key) => `<a class="side__link" href="${href}" data-nav="${key}">${icon}<span>${label}</span></a>`;
-  const I = {
-    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>',
-    all: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>',
-    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0ZM8.5 18.4a3 3 0 0 1-4.2-4.2l3.2-3.2 1.4 1.4-3.2 3.2a1 1 0 0 0 1.4 1.4l3.2-3.2 1.4 1.4-3.2 3.2Zm7.9-5.4-1.4-1.4 3.2-3.2a1 1 0 0 0-1.4-1.4l-3.2 3.2-1.4-1.4 3.2-3.2a3 3 0 0 1 4.2 4.2L16.4 13Z"/></svg>',
-  };
-  return `<nav class="side__nav">
-      ${link('#/', 'Inicio', I.home, 'home')}
-      ${link('#/buscar', 'Todos los modelos', I.all, 'all')}
-      ${link('#/enlace', 'Cotizar con un enlace', I.link, 'enlace')}
-      <p class="side__head">Categorías</p>
-      ${CATEGORIES.map((c) => `<a class="side__link side__link--cat" href="#/buscar?cat=${c.id}" data-nav="cat-${c.id}"><i class="side__dot" aria-hidden="true">${esc(c.short.charAt(0))}</i><span>${esc(c.name)}</span></a>`).join('')}
-    </nav>
-    <div class="side__foot">
-      <a class="btn btn--primary btn--block side__wa" id="wa-side" href="#" target="_blank" rel="noopener">${ICONS.wa} Escribinos</a>
-      <p>Casa B3D · Rosario<br><a href="https://www.instagram.com/casab3d/" target="_blank" rel="noopener">@casab3d</a></p>
-    </div>`;
-}
-
 const NAV_ICONS = {
   home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>',
@@ -174,12 +154,45 @@ const NAV_ICONS = {
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0ZM8.5 18.4a3 3 0 0 1-4.2-4.2l3.2-3.2 1.4 1.4-3.2 3.2a1 1 0 0 0 1.4 1.4l3.2-3.2 1.4 1.4-3.2 3.2Zm7.9-5.4-1.4-1.4 3.2-3.2a1 1 0 0 0-1.4-1.4l-3.2 3.2-1.4-1.4 3.2-3.2a3 3 0 0 1 4.2 4.2L16.4 13Z"/></svg>',
 };
 
+const NAV = [
+  ['#/', 'Inicio', 'home', 'home'],
+  ['#/buscar', 'Buscar', 'search', 'all'],
+  ['#/categorias', 'Categorías', 'cats', 'categorias'],
+  ['#/enlace', 'Enlace', 'link', 'enlace'],
+];
+
 /** Barra de navegación inferior para celulares. */
 export function tabbarHtml() {
-  const tab = (href, label, icon, key) => `<a class="tab" href="${href}" data-nav="${key}">${icon}<span>${label}</span></a>`;
-  return `${tab('#/', 'Inicio', NAV_ICONS.home, 'home')}
-    ${tab('#/buscar', 'Buscar', NAV_ICONS.search, 'all')}
-    ${tab('#/categorias', 'Categorías', NAV_ICONS.cats, 'categorias')}
-    ${tab('#/enlace', 'Enlace', NAV_ICONS.link, 'enlace')}
+  return `${NAV.map(([href, label, icon, key]) => `<a class="tab" href="${href}" data-nav="${key}">${NAV_ICONS[icon]}<span>${label}</span></a>`).join('')}
     <a class="tab tab--wa" id="wa-tab" href="#" target="_blank" rel="noopener">${ICONS.wa}<span>WhatsApp</span></a>`;
+}
+
+/** La misma navegación, en el encabezado de la computadora. */
+export function topnavHtml() {
+  return NAV.map(([href, label, icon, key]) => `<a class="topnav__link" href="${href}" data-nav="${key}">${NAV_ICONS[icon]}<span>${label === 'Enlace' ? 'Cotizar con enlace' : label}</span></a>`).join('');
+}
+
+/** Círculos de categorías (estilo historias), con foto real si hay. */
+export function storiesHtml(items = []) {
+  const thumbs = realThumbs(items);
+  return `<nav class="stories" aria-label="Categorías">
+    <div class="stories__track">
+      <a class="story story--all" href="#/buscar"><span class="story__ring"><span class="story__pic"><b>Todo</b></span></span><span class="story__name">Ver todo</span></a>
+      ${CATEGORIES.map((c, i) => {
+        const src = thumbs[c.id];
+        return `<a class="story" href="#/buscar?cat=${c.id}"><span class="story__ring"><span class="story__pic story__pic--t${i % 3}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback>` : `<b>${esc(c.short.charAt(0))}</b>`}</span></span><span class="story__name">${esc(c.short)}</span></a>`;
+      }).join('')}
+    </div>
+  </nav>`;
+}
+
+/** Filas deslizables por categoría (solo categorías con modelos). */
+export function railsHtml(items = [], { min = 2, max = 4 } = {}) {
+  const by = {};
+  for (const m of items) (by[m.category] ||= []).push(m);
+  const rows = CATEGORIES.filter((c) => (by[c.id] || []).length >= min).slice(0, max);
+  return rows.map((c) => `<section class="section rail-sec" aria-label="${esc(c.name)}">
+      <div class="section__head"><h2 class="section__title">${esc(c.name)}</h2>${by[c.id].length > 4 ? `<span class="rail__btns"><button type="button" data-rail="-1" aria-label="Anteriores">‹</button><button type="button" data-rail="1" aria-label="Siguientes">›</button></span>` : ''}<a class="section__link" href="#/buscar?cat=${c.id}">Ver todo ›</a></div>
+      <div class="rail">${by[c.id].slice(0, 12).map(cardHtml).join('')}</div>
+    </section>`).join('');
 }

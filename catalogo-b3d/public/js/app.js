@@ -6,7 +6,7 @@ import { renderResults } from './views/results.js';
 import { renderProduct } from './views/product.js';
 import { renderLink } from './views/link.js';
 import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js';
-import { sideHtml, tabbarHtml } from './views/components.js';
+import { tabbarHtml, topnavHtml } from './views/components.js';
 import { renderCurate } from './views/curate.js';
 import { FALLBACK_IMG } from './lib/dom.js';
 
@@ -16,10 +16,9 @@ const topInput = topsearch.querySelector('input');
 let current = { view: null, key: null, model: null };
 let lastListHash = '#/';
 
-$('#side').innerHTML = sideHtml();
+$('#topnav').innerHTML = topnavHtml();
 $('#tabbar').innerHTML = tabbarHtml();
 $('#wa-tab').href = genericWhatsappUrl();
-$('#wa-side').href = genericWhatsappUrl();
 $('#wa-direct').href = genericWhatsappUrl();
 $('#wa-footer').href = genericWhatsappUrl();
 
@@ -169,6 +168,9 @@ topInput.addEventListener('input', () => {
 
 window.addEventListener('scroll', () => {
   $('#topbar').classList.toggle('is-scrolled', window.scrollY > 4);
+  // En el inicio, el buscador del encabezado aparece cuando el banner queda atrás.
+  const hero = document.querySelector('.hero--brand');
+  document.body.classList.toggle('past-hero', !!hero && hero.getBoundingClientRect().bottom < 70);
 }, { passive: true });
 
 // Si una imagen de MakerWorld no carga, se muestra un reemplazo neutro.
