@@ -722,3 +722,28 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
   .pager__step span { display: none; }
   .pager__num, .pager__step { min-width: 40px; height: 40px; padding: 0 8px; }
 }
+
+/* Cómo funciona: 3 pasos con dibujos, debajo del banner */
+.how { margin: 18px 0 4px; }
+.how__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; position: relative; }
+.how__step { position: relative; display: grid; justify-items: center; text-align: center; gap: 4px; padding: 12px 6px 14px; background: #FBF4F4; border-radius: 18px; animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 90ms + 100ms); }
+.how__step:not(:last-child)::after { content: '›'; position: absolute; right: -9px; top: 34px; z-index: 1; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--red); font-weight: 800; font-size: 14px; line-height: 17px; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.how__art { position: relative; width: 58px; height: 58px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 rgba(99, 15, 15, .12); }
+.how__art svg { width: 40px; height: 40px; fill: none; stroke: var(--bordo); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.how__art svg .f { fill: #FDE3E3; }
+.how__art svg .w { fill: #fff; stroke: var(--red); }
+.how__art b { position: absolute; top: -4px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; font-size: 12px; display: grid; place-items: center; box-shadow: 0 2px 0 var(--bordo); }
+.how__title { font-size: 15px; font-weight: 800; color: var(--bordo); margin-top: 4px; }
+.how__text { font-size: 12px; line-height: 1.3; color: var(--text-2); }
+.how__step:hover .how__art svg { animation: wiggle .5s ease; }
+@keyframes wiggle { 30% { transform: rotate(-8deg); } 60% { transform: rotate(6deg); } }
+@media (min-width: 640px) {
+  .how { margin: 24px 0 6px; }
+  .how__list { gap: 16px; }
+  .how__step { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 14px; padding: 16px 18px; align-items: center; }
+  .how__art { grid-row: span 2; width: 68px; height: 68px; }
+  .how__art svg { width: 46px; height: 46px; }
+  .how__title { margin: 0; font-size: 17px; align-self: end; }
+  .how__text { font-size: 13.5px; align-self: start; }
+  .how__step:not(:last-child)::after { right: -13px; top: 50%; margin-top: -11px; width: 22px; height: 22px; line-height: 21px; font-size: 16px; }
+}

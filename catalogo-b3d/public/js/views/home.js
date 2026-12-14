@@ -18,6 +18,7 @@ export async function renderHome(main) {
   </section>
   <div class="marquee" aria-hidden="true"><div class="marquee__track">${[0, 1].map(() => `<span>${MARQUEE.map((t) => `${t}<i>✦</i>`).join('')}</span>`).join('')}</div></div>
   <div class="wrap">
+    ${howHtml()}
     <div id="home-stories">${storiesHtml([])}</div>
     <div class="section__head section__head--feed"><h2 class="section__title">Novedades</h2><a class="section__link" href="#/buscar">Ver todo ›</a></div>
     <div id="feed"><p class="loading">Cargando…</p></div>
@@ -28,14 +29,6 @@ export async function renderHome(main) {
       <div id="home-cats">${categoryTilesHtml([])}</div>
     </section>
 
-    <section class="section" aria-labelledby="how-title">
-      <div class="section__head"><h2 class="section__title" id="how-title">Cómo funciona</h2></div>
-      <div class="steps">
-        <div class="step"><div><b>Buscá</b><span>Escribí lo que necesitás o elegí una categoría.</span></div></div>
-        <div class="step"><div><b>Elegí</b><span>Abrí el modelo y mirá sus fotos y detalles.</span></div></div>
-        <div class="step"><div><b>Cotizá</b><span>Completá cantidad, color y fecha, y envialo por WhatsApp.</span></div></div>
-      </div>
-    </section>
   </div>`;
 
   const res = await search({});
@@ -62,4 +55,32 @@ export async function renderCategories(main) {
   </div>`;
   const res = await search({});
   main.querySelector('#all-cats').innerHTML = categoryTilesHtml(res.items, { all: true });
+}
+
+const HOW = [
+  {
+    title: 'Buscá', text: 'Escribí lo que necesitás o elegí una categoría.',
+    art: '<rect x="10" y="14" width="44" height="36" rx="6" class="f"/><path d="M18 24h14M18 31h22M18 38h10"/><circle cx="44" cy="42" r="10" class="w"/><path d="m51 49 8 8"/>',
+  },
+  {
+    title: 'Elegí', text: 'Abrí el modelo y mirá sus fotos y detalles.',
+    art: '<path d="M32 8 52 19v22L32 52 12 41V19z" class="f"/><path d="M12 19l20 11 20-11M32 30v22"/><path d="M40 44v-9a3 3 0 0 1 6 0v6l2-1a3 3 0 0 1 4 2l1 8c0 4-3 8-8 8h-3c-3 0-5-1-7-4l-4-5a2.5 2.5 0 0 1 4-3l3 3" class="w"/>',
+  },
+  {
+    title: 'Cotizá', text: 'Elegí cantidad, color y fecha, y envialo por WhatsApp.',
+    art: '<path d="M32 9a21 21 0 0 0-18 32l-4 13 13-4A21 21 0 1 0 32 9z" class="f"/><path d="M22 27h20M22 34h14"/><circle cx="48" cy="46" r="9" class="w"/><path d="m44 46 3 3 5-6"/>',
+  },
+];
+
+function howHtml() {
+  return `<section class="how" aria-labelledby="how-title">
+      <h2 class="sr-only" id="how-title">Cómo funciona</h2>
+      <ol class="how__list">
+        ${HOW.map((h, i) => `<li class="how__step" style="--i:${i}">
+          <span class="how__art" aria-hidden="true"><svg viewBox="0 0 64 64">${h.art}</svg><b>${i + 1}</b></span>
+          <strong class="how__title">${h.title}</strong>
+          <span class="how__text">${h.text}</span>
+        </li>`).join('')}
+      </ol>
+    </section>`;
 }
