@@ -9,10 +9,45 @@
 // enlace, sin copiarla ni volver a publicarla.
 import { esc } from '../lib/dom.js?v=__V__';
 import { CATEGORIES } from '../data/categories.js?v=__V__';
-import { parseMakerworldUrl } from '../data/search.js?v=__V__';
+import { parseMakerworldUrl, makerworldSearchUrl } from '../data/search.js?v=__V__';
 import { cardHtml } from './components.js?v=__V__';
 
 const KEY_STORAGE = 'b3d:curator-key';
+// Última categoría elegida en "Carga rápida": la importación en lote la usa como sugerencia.
+const CAT_STORAGE = 'b3d:last-cat';
+const getLastCat = () => { try { return localStorage.getItem(CAT_STORAGE) || ''; } catch { return ''; } };
+const setLastCat = (v) => { try { localStorage.setItem(CAT_STORAGE, v); } catch { /* sin almacenamiento */ } };
+
+function quickLoadHtml() {
+  return `<section class="cbox quick" id="quick">
+      <h2>Carga rápida por categoría</h2>
+      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Bajá un poco para que carguen las fotos, tocá <b>＋ Agregar a B3D</b> y publicá. La categoría ya queda elegida.</p>
+      <div class="quick__list">
+        ${CATEGORIES.map((c) => `<div class="quick__row" data-cat="${c.id}">
+          <div class="quick__head"><b>${esc(c.name)}</b><span class="quick__count" data-count="${c.id}">…</span></div>
+          <div class="quick__links">${(c.mw || []).map((t) => `<a class="quick__link" href="${esc(makerworldSearchUrl(t))}" target="_blank" rel="noopener" data-cat="${c.id}">${esc(t)}</a>`).join('')}</div>
+        </div>`).join('')}
+      </div>
+    </section>`;
+}
+
+function setupQuickLoad(root) {
+  root.querySelectorAll('.quick__link').forEach((a) => a.addEventListener('click', () => {
+    setLastCat(a.dataset.cat);
+    root.querySelectorAll('.quick__row').forEach((r) => r.classList.toggle('is-current', r.dataset.cat === a.dataset.cat));
+  }));
+  const last = getLastCat();
+  if (last) root.querySelector(`.quick__row[data-cat="${last}"]`)?.classList.add('is-current');
+  fetch('/api/curated', { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((data) => {
+    const counts = {};
+    for (const m of (Array.isArray(data) ? data : data.items || [])) counts[m.category] = (counts[m.category] || 0) + 1;
+    root.querySelectorAll('[data-count]').forEach((el) => {
+      const n = counts[el.dataset.count] || 0;
+      el.textContent = n ? `${n} modelo${n === 1 ? '' : 's'}` : 'Sin modelos';
+      el.classList.toggle('is-empty', !n);
+    });
+  }).catch(() => root.querySelectorAll('[data-count]').forEach((el) => { el.textContent = ''; }));
+}
 const LICENSES = [
   ['comercial', 'Permite uso comercial', 'La licencia del modelo permite fabricarlo para vender (o el autor dio permiso).'],
   ['consultar', 'A confirmar con el autor', 'Se muestra, pero B3D confirma el permiso antes de fabricar para vender.'],
@@ -105,6 +140,8 @@ export async function renderCurate(main, params) {
   <div class="wrap curate">
     <div class="results-head"><h1>Agregar modelos reales</h1><p>Uso interno de Casa B3D. Los modelos que publiques acá reemplazan a los de demostración.</p></div>
     ${hasApi ? '' : '<div class="notice"><span class="notice__tag">AVISO</span><span>Esta función necesita el sitio publicado en Netlify (o <code>npm start</code> en local). En esta vista previa no se puede guardar.</span></div>'}
+
+    ${quickLoadHtml()}
 
     <section class="cbox">
       <h2>1 · Botón para tu navegador <span class="hint">(una sola vez, en la computadora)</span></h2>
@@ -274,6 +311,7 @@ export async function renderCurate(main, params) {
     loadList();
   });
   loadList();
+  setupQuickLoad(main);
 }
 
 // ── Importación en lote ─────────────────────────────────────────────────────
@@ -289,7 +327,8 @@ function renderBulk(main, items) {
         </div>
         <div class="field" data-field="category">
           <label for="bf-cat">Categoría para todos <span class="req">*</span></label>
-          <select class="input" id="bf-cat" name="category"><option value="">Elegí…</option>${CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+          <select class="input" id="bf-cat" name="category"><option value="">Elegí…</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === getLastCat() ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+          ${getLastCat() ? '<p class="hint">Elegida según tu última búsqueda de “Carga rápida”. Podés cambiarla.</p>' : ''}
         </div>
         <div class="field" data-field="ack">
           <label class="check"><input type="checkbox" name="ack"> Entiendo que B3D confirma la licencia de cada modelo antes de fabricarlo para vender</label>
