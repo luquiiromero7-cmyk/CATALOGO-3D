@@ -706,3 +706,6 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
 .quick__link:hover { background: var(--bordo); color: #fff; }
 .quick__link:hover::after { color: #fff; }
 @media (min-width: 980px) { .quick__list { grid-template-columns: 1fr 1fr; } }
+
+/* El texto escrito en los buscadores siempre oscuro (el banner tiene texto blanco). */
+.bigsearch input, .topsearch input, .input { color: var(--graphite); caret-color: var(--red); }
