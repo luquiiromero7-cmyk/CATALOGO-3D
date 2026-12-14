@@ -21,7 +21,7 @@ const setLastCat = (v) => { try { localStorage.setItem(CAT_STORAGE, v); } catch 
 function quickLoadHtml() {
   return `<section class="cbox quick" id="quick">
       <h2>Carga rápida por categoría</h2>
-      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Tocá <b>＋ Agregar a B3D</b> una vez: junta hasta 120 modelos solo. Después confirmás y publicás. La categoría ya queda elegida.</p>
+      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Tocá <b>＋ Agregar a B3D</b> una vez: los modelos <b>se suman a tu lista</b> con la categoría ya elegida. Repetí con otras búsquedas y, al final, publicá todo junto.</p>
       <div class="quick__list">
         ${CATEGORIES.map((c) => `<div class="quick__row" data-cat="${c.id}">
           <div class="quick__head"><b>${esc(c.name)}</b><span class="quick__count" data-count="${c.id}">…</span></div>
@@ -218,17 +218,20 @@ function readBulk(params) {
 export async function renderCurate(main, params) {
   const bulk = readBulk(params);
   if (bulk) return renderBulk(main, bulk, params.get('k') || '', params.get('dbg') || '');
+  if (params.get('lista')) return renderBulk(main, [], '', '');
   const incoming = readIncoming(params) || {};
   const origin = location.origin;
   const hasApi = await fetch('/api/curated', { headers: { Accept: 'application/json' } })
     .then((r) => r.ok && (r.headers.get('content-type') || '').includes('json'))
     .catch(() => false);
+  if (!location.hash.startsWith('#/curar')) return; // se cambió de página mientras cargaba
 
   main.innerHTML = `
   <div class="wrap curate">
     <div class="results-head"><h1>Agregar modelos reales</h1><p>Uso interno de Casa B3D. Los modelos que publiques acá reemplazan a los de demostración.</p></div>
     ${hasApi ? '' : '<div class="notice"><span class="notice__tag">AVISO</span><span>Esta función necesita el sitio publicado en Netlify (o <code>npm start</code> en local). En esta vista previa no se puede guardar.</span></div>'}
 
+    ${pendingCount() ? `<div class="notice notice--ok"><span class="notice__tag">LISTA</span><span>Tenés <b>${pendingCount()}</b> modelos juntados sin publicar. <a href="#/curar?lista=1">Ver la lista y publicar</a></span></div>` : ''}
     ${quickLoadHtml()}
 
     <section class="cbox">
@@ -417,51 +420,114 @@ function guessCategory(keyword) {
 
 const prettyDbg = (d) => { try { return JSON.stringify(JSON.parse(d), null, 1); } catch { return String(d).slice(0, 2000); } };
 
+// Lista acumulada: cada clic del favorito suma un grupo (una búsqueda) que se guarda en este navegador.
+const PEND_KEY = 'b3d:pending';
+const PEND_TTL = 48 * 60 * 60 * 1000;
+function loadPending() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null');
+    if (p && Array.isArray(p.groups) && Date.now() - p.t < PEND_TTL) return p;
+  } catch { /* ignorar */ }
+  return { t: Date.now(), groups: [] };
+}
+function savePending(p) {
+  p.t = Date.now();
+  p.groups = p.groups.filter((g) => g.items.length);
+  try { localStorage.setItem(PEND_KEY, JSON.stringify(p)); return true; } catch { return false; }
+}
+export function pendingCount() {
+  return loadPending().groups.reduce((n, g) => n + g.items.length, 0);
+}
+/** Suma un lote a la lista; no repite modelos que ya estén. Devuelve el índice de su grupo. */
+function addBatch(p, items, keyword) {
+  const seen = new Set(p.groups.flatMap((g) => g.items.map((m) => m.makerworldUrl)));
+  const fresh = items.filter((m) => m.makerworldUrl && !seen.has(m.makerworldUrl) && seen.add(m.makerworldUrl));
+  const k = String(keyword || '').trim();
+  let gi = p.groups.findIndex((g) => g.k === k);
+  if (gi < 0) { p.groups.push({ k, cat: guessCategory(k), items: [] }); gi = p.groups.length - 1; }
+  p.groups[gi].items.push(...fresh);
+  return { gi, added: fresh.length, repeated: items.length - fresh.length };
+}
+
 function renderBulk(main, items, keyword = '', dbg = '') {
-  const suggested = guessCategory(keyword);
+  const pend = loadPending();
+  let current = -1;
+  let info = null;
+  if (items && items.length) {
+    info = addBatch(pend, items, keyword);
+    current = info.gi;
+    savePending(pend);
+    // La dirección deja de llevar el lote, para que recargar la página no lo vuelva a sumar.
+    try { history.replaceState(history.state, '', '#/curar?lista=1'); } catch { /* vista previa */ }
+  }
+  const groups = pend.groups;
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const catOptions = (sel) => `<option value="">Elegí…</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}`;
+
   main.innerHTML = `
   <div class="wrap curate curate--bulk">
-    <div class="results-head"><h1>Importar ${items.length} modelos de MakerWorld</h1><p>Destildá los que no quieras. Las imágenes se muestran desde MakerWorld, con su autor y enlace.</p></div>
-    <form id="bulk-form" novalidate>
+    <div class="results-head"><h1>Lista para publicar: ${total} modelo${total === 1 ? '' : 's'}</h1>
+      <p>${groups.length} búsqueda${groups.length === 1 ? '' : 's'} juntada${groups.length === 1 ? '' : 's'}. Podés seguir sumando: volvé a MakerWorld, abrí otra búsqueda y tocá el favorito. Cuando termines, publicá todo junto.</p></div>
+    ${info ? `<div class="notice notice--ok"><span class="notice__tag">SUMADOS</span><span>Se agregaron <b>${info.added}</b> modelos${keyword ? ` de “${esc(keyword)}”` : ''}${info.repeated ? ` (${info.repeated} ya estaban en la lista)` : ''}.</span></div>` : ''}
+    ${total ? '' : '<div class="empty"><h2>La lista está vacía</h2><p>Abrí una búsqueda de “Carga rápida” y tocá el favorito ＋ Agregar a B3D.</p><a class="btn btn--primary" href="#/curar">Ir a Carga rápida</a></div>'}
+    <form id="bulk-form" novalidate ${total ? '' : 'hidden'}>
       <div class="cbox">
         <div class="field" data-field="key" ${getKey() ? 'hidden' : ''}>
           <label for="bf-key">Clave de B3D <span class="req">*</span></label>
           <input class="input" id="bf-key" type="password" autocomplete="current-password">
         </div>
-        <div class="field" data-field="category">
-          <label for="bf-cat">Categoría para todos <span class="req">*</span></label>
-          <select class="input" id="bf-cat" name="category"><option value="">Elegí…</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === suggested ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-          ${suggested ? `<p class="hint">Elegida según la búsqueda${keyword ? ` “${esc(keyword)}”` : ''}. Podés cambiarla.</p>` : ''}
-        </div>
         <div class="field" data-field="ack">
           <label class="check"><input type="checkbox" name="ack"> Entiendo que B3D confirma la licencia de cada modelo antes de fabricarlo para vender</label>
         </div>
-        <div class="bulk-actions"><button type="button" class="btn btn--ghost" id="bulk-all">Marcar todos</button><button type="button" class="btn btn--ghost" id="bulk-none">Desmarcar todos</button></div>
+        <div class="bulk-actions"><button type="button" class="btn btn--ghost" id="bulk-all">Marcar todos</button><button type="button" class="btn btn--ghost" id="bulk-none">Desmarcar todos</button><a class="btn btn--ghost" href="#/curar">＋ Sumar otra búsqueda</a><button type="button" class="btn btn--ghost" id="bulk-clear">Vaciar lista</button></div>
       </div>
-      ${dbg ? `<details class="dbg" ${items.length <= 40 ? 'open' : ''}><summary>Datos técnicos del botón (para soporte)</summary>${items.length <= 40 ? '<p class="hint">Si esperabas más modelos, sacá una captura de este recuadro y mandásela a quien te ayuda con el catálogo.</p>' : ''}<pre>${esc(prettyDbg(dbg))}</pre></details>` : ''}
-      <div class="bulk-grid">
-        ${items.map((m, i) => `<label class="bulk-item">
-          <input type="checkbox" name="pick" value="${i}" checked>
-          <span class="bulk-item__img"><img src="${esc(m.images[0] || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback></span>
-          <span class="bulk-item__t">${esc(m.title)}</span>
-          <span class="bulk-item__a">${esc(m.author || 'Autor sin detectar')}</span>
-        </label>`).join('')}
-      </div>
+      ${dbg ? `<details class="dbg" ${items.length <= 40 ? '' : ''}><summary>Datos técnicos del botón (para soporte)</summary><pre>${esc(prettyDbg(dbg))}</pre></details>` : ''}
+      ${groups.map((g, gi) => `<section class="bulk-group ${gi === current ? 'is-new' : ''}" data-group="${gi}">
+        <div class="bulk-group__head">
+          <h2>${g.k ? `“${esc(g.k)}”` : 'Sin búsqueda'} <span class="hint">${g.items.length} modelos${gi === current ? ' · recién sumados' : ''}</span></h2>
+          <div class="field" data-field="category">
+            <label for="${gi === current ? 'bf-cat' : `bf-cat-${gi}`}">Categoría <span class="req">*</span></label>
+            <select class="input bf-cat" id="${gi === current ? 'bf-cat' : `bf-cat-${gi}`}" data-group="${gi}">${catOptions(g.cat)}</select>
+          </div>
+          <button type="button" class="btn btn--ghost bulk-group__del" data-del-group="${gi}">Quitar esta búsqueda</button>
+        </div>
+        <div class="bulk-grid">
+          ${g.items.map((m, i) => `<label class="bulk-item">
+            <input type="checkbox" name="pick" value="${gi}:${i}" checked>
+            <span class="bulk-item__img"><img src="${esc((m.images || [])[0] || '')}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback></span>
+            <span class="bulk-item__t">${esc(m.title)}</span>
+            <span class="bulk-item__a">${esc(m.author || 'Autor sin detectar')}</span>
+          </label>`).join('')}
+        </div>
+      </section>`).join('')}
       <div class="cta-bar"><div class="cta-bar__inner">
         <button class="btn btn--primary" type="submit" id="bulk-submit">Publicar seleccionados</button>
         <p class="form-note" id="bulk-status" aria-live="polite"></p>
       </div></div>
     </form>
   </div>`;
-  document.body.classList.add('has-cta');
+  document.body.classList.toggle('has-cta', total > 0);
+  if (current >= 0) main.querySelector(`[data-group="${current}"]`)?.scrollIntoView({ block: 'start' });
   const form = main.querySelector('#bulk-form');
   const status = main.querySelector('#bulk-status');
   const btn = main.querySelector('#bulk-submit');
-  const picks = () => [...form.querySelectorAll('input[name=pick]:checked')].map((c) => items[Number(c.value)]);
-  const refresh = () => { btn.textContent = `Publicar ${picks().length} seleccionados`; };
-  form.addEventListener('change', refresh);
+  const picked = () => [...form.querySelectorAll('input[name=pick]:checked')].map((c) => c.value.split(':').map(Number));
+  const refresh = () => { btn.textContent = `Publicar ${picked().length} seleccionados`; };
+  form.addEventListener('change', (e) => {
+    if (e.target.matches('.bf-cat')) { const p = loadPending(); const g = p.groups[Number(e.target.dataset.group)]; if (g) { g.cat = e.target.value; savePending(p); } }
+    refresh();
+  });
   main.querySelector('#bulk-all').addEventListener('click', () => { form.querySelectorAll('input[name=pick]').forEach((c) => { c.checked = true; }); refresh(); });
   main.querySelector('#bulk-none').addEventListener('click', () => { form.querySelectorAll('input[name=pick]').forEach((c) => { c.checked = false; }); refresh(); });
+  main.querySelector('#bulk-clear').addEventListener('click', () => {
+    if (!confirm('¿Vaciar la lista? Los modelos ya publicados no se tocan.')) return;
+    savePending({ groups: [] }); renderBulk(main, [], '', '');
+  });
+  form.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del-group]');
+    if (!del) return;
+    const p = loadPending(); p.groups.splice(Number(del.dataset.delGroup), 1); savePending(p); renderBulk(main, [], '', '');
+  });
   refresh();
 
   form.addEventListener('submit', async (e) => {
@@ -469,22 +535,45 @@ function renderBulk(main, items, keyword = '', dbg = '') {
     const keyInput = form.querySelector('#bf-key');
     if (keyInput && keyInput.value.trim()) setKey(keyInput.value.trim());
     const key = getKey();
-    const category = form.querySelector('#bf-cat').value;
     const ack = form.querySelector('input[name=ack]').checked;
-    form.querySelectorAll('.field').forEach((f) => f.classList.remove('is-invalid'));
+    form.querySelectorAll('.field, .bulk-group').forEach((f) => f.classList.remove('is-invalid'));
     if (!key) { form.querySelector('[data-field="key"]').hidden = false; form.querySelector('[data-field="key"]').classList.add('is-invalid'); status.textContent = 'Ingresá la clave de B3D.'; return; }
-    if (!category) { form.querySelector('[data-field="category"]').classList.add('is-invalid'); status.textContent = 'Elegí una categoría.'; return; }
+    const sel = picked();
+    if (!sel.length) { status.textContent = 'No hay modelos seleccionados.'; return; }
+    // Agrupar lo elegido por búsqueda, cada una con su categoría.
+    const byGroup = new Map();
+    for (const [gi, i] of sel) { if (!byGroup.has(gi)) byGroup.set(gi, []); byGroup.get(gi).push(groups[gi].items[i]); }
+    for (const gi of byGroup.keys()) {
+      const cat = form.querySelector(`.bf-cat[data-group="${gi}"]`).value;
+      if (!cat) {
+        const sec = form.querySelector(`.bulk-group[data-group="${gi}"]`);
+        sec.classList.add('is-invalid'); sec.querySelector('[data-field="category"]').classList.add('is-invalid'); sec.scrollIntoView({ block: 'center' });
+        status.textContent = `Elegí la categoría de ${groups[gi].k ? `“${groups[gi].k}”` : 'la búsqueda marcada'}.`;
+        return;
+      }
+    }
     if (!ack) { form.querySelector('[data-field="ack"]').classList.add('is-invalid'); status.textContent = 'Confirmá el aviso de licencias.'; return; }
-    const selected = picks();
-    if (!selected.length) { status.textContent = 'No hay modelos seleccionados.'; return; }
     btn.disabled = true;
-    status.textContent = 'Publicando…';
+    const sum = { added: 0, updated: 0, failed: 0 };
+    const done = [];
     try {
-      const res = await fetch('/api/curated', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-b3d-key': key }, body: JSON.stringify({ items: selected, category, ack: true }) });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) { setKey(''); form.querySelector('[data-field="key"]').hidden = false; status.textContent = 'La clave no es correcta.'; return; }
-      if (!res.ok) { status.textContent = data.error || 'No se pudo publicar.'; return; }
-      status.innerHTML = `Listo ✔ ${data.added} nuevos${data.updated ? `, ${data.updated} actualizados` : ''}${data.failed.length ? `, ${data.failed.length} omitidos` : ''}. <a href="#/buscar?cat=${esc(category)}">Ver en el catálogo</a>`;
+      for (const [gi, list] of byGroup) {
+        const category = form.querySelector(`.bf-cat[data-group="${gi}"]`).value;
+        for (let i = 0; i < list.length; i += 100) {
+          status.textContent = `Publicando ${groups[gi].k ? `“${groups[gi].k}”` : ''}…`;
+          const res = await fetch('/api/curated', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-b3d-key': key }, body: JSON.stringify({ items: list.slice(i, i + 100), category, ack: true }) });
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 401) { setKey(''); form.querySelector('[data-field="key"]').hidden = false; status.textContent = 'La clave no es correcta.'; return; }
+          if (!res.ok) { status.textContent = data.error || 'No se pudo publicar.'; return; }
+          sum.added += data.added || 0; sum.updated += (data.updated || 0); sum.failed += (data.failed || []).length;
+        }
+        done.push(groups[gi].k);
+      }
+      // Lo publicado sale de la lista (incluidos los que se destildaron en esas búsquedas).
+      const p = loadPending(); p.groups = p.groups.filter((g) => !done.includes(g.k)); savePending(p);
+      const left = p.groups.reduce((n, g) => n + g.items.length, 0);
+      status.innerHTML = `Listo ✔ ${sum.added} nuevos${sum.updated ? `, ${sum.updated} actualizados` : ''}${sum.failed ? `, ${sum.failed} omitidos` : ''}. <a href="#/buscar">Ver en el catálogo</a>${left ? ` · Quedan ${left} en la lista.` : ''}`;
+      form.querySelectorAll('input[name=pick]').forEach((c) => { c.disabled = true; });
     } catch {
       status.textContent = 'Sin conexión con el servidor.';
     } finally {

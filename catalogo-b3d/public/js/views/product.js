@@ -6,6 +6,7 @@ import { gridHtml } from './components.js?v=__V__';
 
 export async function renderProduct(main, id) {
   const m = await getModel(id);
+  if (!location.hash.startsWith(`#/modelo/${encodeURIComponent(id)}`) && !location.hash.startsWith(`#/modelo/${id}`)) return null; // se cambió de página mientras cargaba
   if (!m) {
     main.innerHTML = `<div class="wrap"><div class="empty"><h2>No encontramos este modelo</h2><p>Puede que el enlace haya cambiado.</p><a class="btn btn--primary" href="#/">Volver al catálogo</a></div></div>`;
     return null;

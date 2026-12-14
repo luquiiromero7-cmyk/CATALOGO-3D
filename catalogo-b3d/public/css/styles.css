@@ -750,3 +750,17 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
 .dbg { margin-top: 14px; border: 1.5px dashed var(--grey-2); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
 .dbg summary { font-weight: 700; cursor: pointer; color: var(--text-2); }
 .dbg pre { white-space: pre-wrap; word-break: break-word; font-size: 11.5px; line-height: 1.35; margin: 8px 0 0; max-height: 320px; overflow: auto; }
+
+/* Lista acumulada de importación */
+.notice--ok { background: #EEF9F1; border-color: #BFE6CB; color: #14532D; }
+.notice--ok .notice__tag { background: #14532D; color: #EEF9F1; }
+.notice--ok a { color: inherit; font-weight: 800; }
+.bulk-group { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--grey-2); scroll-margin-top: calc(var(--top-h) + 10px); }
+.bulk-group.is-new .bulk-group__head h2::before { content: 'NUEVO'; font-size: 10px; letter-spacing: .12em; background: var(--red); color: #fff; padding: 3px 7px; border-radius: 6px; margin-right: 8px; vertical-align: 3px; }
+.bulk-group.is-invalid .bulk-group__head { background: #FFF6F6; outline: 2px solid var(--red); border-radius: 12px; }
+.bulk-group__head { display: grid; gap: 8px; align-items: end; padding: 6px; }
+.bulk-group__head h2 { margin: 0; font-size: 18px; }
+.bulk-group__head .field { margin-top: 0; }
+.bulk-group__del { min-height: 40px; font-size: 13.5px; justify-self: start; }
+.bulk-group .bulk-grid { margin-top: 10px; }
+@media (min-width: 980px) { .bulk-group__head { grid-template-columns: 1fr 320px auto; } }

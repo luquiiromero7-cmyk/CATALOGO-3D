@@ -27,6 +27,7 @@ export async function renderResults(main, params, { setTopSearch }) {
   const pages = Math.max(1, Math.ceil(res.total / (res.pageSize || PAGE_SIZE)));
   const box = main.querySelector('#results');
   const count = main.querySelector('#results-count');
+  if (!box || !count) return; // se cambió de página mientras cargaba
   count.textContent = `${res.total} ${res.total === 1 ? 'resultado' : 'resultados'}${res.isDemo ? ' de demostración' : ''}${pages > 1 ? ` · página ${Math.min(page, pages)} de ${pages}` : ''}`;
 
   const mwUrl = makerworldSearchUrl(q || (category ? category.keywords[0] : ''));

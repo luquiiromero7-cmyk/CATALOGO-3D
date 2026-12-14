@@ -32,6 +32,7 @@ export async function renderHome(main) {
   </div>`;
 
   const res = await search({});
+  if (!main.querySelector('#feed')) return; // se cambió de página mientras cargaba
   const feat = res.items.filter((m) => m.featured);
   const rest = res.items.filter((m) => !m.featured);
   const items = feat.length ? [...feat, ...rest] : res.items;
@@ -54,6 +55,7 @@ export async function renderCategories(main) {
     <div id="all-cats">${categoryTilesHtml([], { all: true })}</div>
   </div>`;
   const res = await search({});
+  if (!main.querySelector('#all-cats')) return;
   main.querySelector('#all-cats').innerHTML = categoryTilesHtml(res.items, { all: true });
 }
 
