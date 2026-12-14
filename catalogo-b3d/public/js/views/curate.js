@@ -21,7 +21,7 @@ const setLastCat = (v) => { try { localStorage.setItem(CAT_STORAGE, v); } catch 
 function quickLoadHtml() {
   return `<section class="cbox quick" id="quick">
       <h2>Carga rápida por categoría</h2>
-      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Tocá <b>＋ Agregar a B3D</b> una vez: junta hasta 100 modelos solo. Después confirmás y publicás. La categoría ya queda elegida.</p>
+      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Tocá <b>＋ Agregar a B3D</b> una vez: junta hasta 120 modelos solo. Después confirmás y publicás. La categoría ya queda elegida.</p>
       <div class="quick__list">
         ${CATEGORIES.map((c) => `<div class="quick__row" data-cat="${c.id}">
           <div class="quick__head"><b>${esc(c.name)}</b><span class="quick__count" data-count="${c.id}">…</span></div>
@@ -102,8 +102,15 @@ export function collectFromMakerworld(origin) {
     });
     return Object.keys(found).map(function (k) { return found[k]; }).filter(function (x) { return x.t; });
   };
-  var MAX = 100;
+  var MAX = 120;
   var keyword = new URLSearchParams(location.search).get('keyword') || '';
+  var SKEY = 'b3d-found:' + location.pathname + ':' + keyword;
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(SKEY) || 'null');
+    if (saved && Date.now() - saved.t < 20 * 60 * 1000) Object.keys(saved.f).forEach(function (k) { found[k] = saved.f[k]; });
+  } catch (e) { }
+  var save = function () { try { sessionStorage.setItem(SKEY, JSON.stringify({ t: Date.now(), f: found })); } catch (e) { } };
+  var pages = 1, pageFails = 0, afterPage = false;
   var win = window.open('', '_blank');
   if (win) { try { win.document.title = 'B3D'; win.document.body.innerHTML = '<p style="font:16px sans-serif;padding:24px">Casa B3D: juntando modelos de MakerWorld…</p>'; } catch (e) { } }
   var box = document.createElement('div');
@@ -125,8 +132,28 @@ export function collectFromMakerworld(origin) {
     if (btn) { btn.click(); return true; }
     return false;
   };
+  var lastModelLink = function () { var all = document.querySelectorAll('a[href*="/models/"]'); return all[all.length - 1]; };
+  var nextPage = function () {
+    var lastA = lastModelLink();
+    var sel = '[aria-label*="next" i], [aria-label*="siguiente" i], [title*="next" i], [title*="siguiente" i], [rel="next"], [class*="pagination-next" i] > *, [class*="pagination-next" i]';
+    var b = [].slice.call(document.querySelectorAll(sel)).filter(function (el) {
+      if (el.offsetParent === null || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+      if (/disabled/i.test(el.className + ' ' + (el.parentElement ? el.parentElement.className : ''))) return false;
+      if (el.closest && el.closest('a[href*="/models/"]')) return false;
+      return !lastA || (lastA.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })[0];
+    if (!b) {
+      var cur = document.querySelector('[aria-current="page"], [class*="pagination"] [class*="active"]');
+      var num = cur ? parseInt((cur.textContent || '').trim(), 10) : NaN;
+      if (!isNaN(num)) b = [].slice.call(document.querySelectorAll('[class*="pagination"] a, [class*="pagination"] button, [class*="pagination"] li')).filter(function (el) { return (el.textContent || '').trim() === String(num + 1) && el.offsetParent !== null; })[0];
+    }
+    if (b && !/^(A|BUTTON)$/.test(b.tagName) && b.getAttribute('role') !== 'button') b = b.querySelector('button, a, [role="button"]') || b;
+    if (b && pageFails < 2) { save(); b.click(); return true; }
+    return false;
+  };
   var finish = function () {
     var list = collect();
+    try { sessionStorage.removeItem(SKEY); } catch (e) { }
     box.remove();
     window.scrollTo(0, startY);
     scrollers().forEach(function (el) { el.scrollTop = 0; });
@@ -136,13 +163,15 @@ export function collectFromMakerworld(origin) {
   };
   var step = function () {
     var n = collect().length;
-    box.textContent = 'Casa B3D (v2): ' + n + ' modelos encontrados… bajando la página';
+    save();
+    box.textContent = 'Casa B3D (v3): ' + n + ' modelos encontrados' + (pages > 1 ? ' · página ' + pages : '') + '…';
     if (n === last) still += 1; else still = 0;
+    if (afterPage) { if (n === last) pageFails += 1; else pageFails = 0; afterPage = false; }
     last = n; steps += 1;
     if (n >= MAX || still >= 6 || steps >= 60) { finish(); return; }
     window.scrollBy(0, Math.round(window.innerHeight * 0.85));
     scrollers().forEach(function (el) { el.scrollTop += Math.round(el.clientHeight * 0.85); });
-    if (still >= 2) loadMore();
+    if (still >= 2 && !loadMore() && nextPage()) { pages += 1; still = 0; afterPage = true; window.scrollTo(0, 0); setTimeout(step, 2200); return; }
     setTimeout(step, 1400);
   };
   step();
@@ -190,7 +219,7 @@ export async function renderCurate(main, params) {
     <section class="cbox">
       <h2>1 · Botón para tu navegador <span class="hint">(una sola vez, en la computadora)</span></h2>
       <p>Arrastrá este botón a la barra de favoritos. <b>Si ya tenías uno, borralo y arrastrá este de nuevo</b> (versión nueva: carga la categoría entera con un clic). Después, en MakerWorld:</p>
-      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): tocá el favorito <b>una sola vez</b>. Baja la página solo, a ritmo de lectura, y junta hasta <b>100 modelos</b> con su foto real. La categoría queda elegida.</li><li><b>En un modelo</b>: tocá el favorito y se carga solo ese.</li></ul>
+      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): tocá el favorito <b>una sola vez</b>. Baja la página solo, a ritmo de lectura, y junta hasta <b>120 modelos</b> (pasa de página solo si hace falta) con su foto real. La categoría queda elegida.</li><li><b>En un modelo</b>: tocá el favorito y se carga solo ese.</li></ul>
       <p><a class="btn btn--primary bookmarklet" href="${esc(bookmarkletCode(origin))}" onclick="event.preventDefault();alert('Arrastrá este botón a la barra de favoritos.')">＋ Agregar a B3D</a></p>
       <p class="hint">Sin el botón también funciona: pegá el enlace del modelo y, en MakerWorld, hacé clic derecho sobre la foto → “Copiar dirección de imagen”.</p>
     </section>
