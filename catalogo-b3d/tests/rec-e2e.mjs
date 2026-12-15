@@ -13,6 +13,7 @@ function render() {
   const [base, label, n] = SETS[k] || [9000, 'Otro', 3];
   document.getElementById('res').innerHTML = Array.from({ length: n }, (_, i) => '<div style="height:300px;width:280px;display:inline-block"><a href="/es/models/' + (base + i) + '-x"><img src="https://makerworld.bblmw.com/s/' + (base + i) + '.jpg" alt="' + label + ' ' + i + '" width="280" height="280"></a><a href="/es/@a' + i + '">A ' + i + '</a></div>').join('');
 }
+window.next = { router: { push(url) { history.pushState({}, '', url); render(); } } };
 document.getElementById('f').onsubmit = (e) => { e.preventDefault(); history.pushState({}, '', '/es/search/models?keyword=' + encodeURIComponent(document.getElementById('q').value)); render(); };
 render();
 </script></body></html>`;
@@ -27,8 +28,12 @@ const search = async (k) => { await page.fill('#q', k); await page.press('#q', '
 await page.goto('https://makerworld.com/es/search/models?keyword=planter');
 await run(); await total(40);
 console.log('✔ Un toque: empieza a grabar y anota los 40 de la búsqueda');
-await search('vase'); await total(75);
-console.log('✔ Buscar otra cosa suma sola (35 nuevos, 5 repetidos descartados)');
+assert.equal(await page.locator('#b3d-rec [data-go]').count(), 80, 'muestra las 80 búsquedas sugeridas');
+assert.match(await page.locator('#b3d-rec [data-goal]').innerText(), /faltan 260/);
+await page.click('#b3d-rec [data-go="vase"]'); await total(75);
+assert.match(page.url(), /keyword=vase/);
+assert.equal(await page.locator('#b3d-rec [data-go="planter"]').evaluate((b) => b.style.textDecoration), 'line-through', 'la ya hecha queda tachada');
+console.log('✔ Tocar una sugerida busca sola y suma (35 nuevos, 5 repetidos descartados); la anterior queda tachada');
 await run(); assert.equal(await page.locator('#b3d-rec').count(), 1, 'tocar de nuevo no duplica el cartel');
 // Recarga completa: se corta la grabación, pero lo grabado se conserva al volver a tocar.
 await page.goto('https://makerworld.com/es/search/models?keyword=flexi');

@@ -66,7 +66,7 @@ const setKey = (v) => { try { localStorage.setItem(KEY_STORAGE, v); } catch { /*
  *   • En una página con VARIOS modelos (búsqueda, categoría, colección, perfil):
  *     toma todos los visibles con su imagen de portada, nombre, autor y enlace.
  */
-export function collectFromMakerworld(origin) {
+export function collectFromMakerworld(origin, sugg) {
   if (!/(^|\.)makerworld\.com$/.test(location.hostname)) { alert('Usá este botón en una página de MakerWorld.'); return; }
   var meta = function (n) { var el = document.querySelector('meta[property="' + n + '"]') || document.querySelector('meta[name="' + n + '"]'); return el ? el.content || '' : ''; };
   var imgSrc = function (img) {
@@ -188,12 +188,18 @@ export function collectFromMakerworld(origin) {
   var paused = false, here = 0;
   var box = document.createElement('div');
   box.id = 'b3d-rec';
-  box.style.cssText = 'position:fixed;z-index:2147483647;right:18px;bottom:18px;width:300px;background:#630F0F;color:#fff;font:500 14px/1.35 system-ui,sans-serif;padding:14px 16px 16px;border-radius:16px;box-shadow:0 6px 0 #E61A1D,0 14px 34px rgba(0,0,0,.4)';
+  box.style.cssText = 'position:fixed;z-index:2147483647;right:18px;bottom:18px;width:340px;max-height:calc(100vh - 36px);overflow:auto;background:#630F0F;color:#fff;font:500 14px/1.35 system-ui,sans-serif;padding:14px 16px 16px;border-radius:16px;box-shadow:0 6px 0 #E61A1D,0 14px 34px rgba(0,0,0,.4)';
   var bs = 'font:700 13px system-ui,sans-serif;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;';
   box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px"><span data-dot style="width:10px;height:10px;border-radius:50%;background:#ff4d4f;box-shadow:0 0 0 4px rgba(255,77,79,.3)"></span><span data-state>Grabando para Casa B3D</span></div>'
     + '<div data-total style="font-size:26px;font-weight:800;margin:8px 0 2px">0 modelos</div>'
+    + '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin:4px 0 6px;overflow:hidden"><div data-bar style="height:100%;width:0;background:#fff;border-radius:99px;transition:width .4s"></div></div>'
+    + '<div data-goal style="font-size:12.5px;font-weight:700;margin-bottom:4px"></div>'
     + '<div data-here style="opacity:.85;font-size:13px"></div>'
-    + '<div style="opacity:.75;font-size:12.5px;margin:8px 0 12px">Buscá otra cosa o bajá hasta el final de los resultados: todo lo que aparezca se suma solo, sin repetidos.</div>'
+    + '<div style="opacity:.75;font-size:12.5px;margin:8px 0 10px">Tocá una búsqueda sugerida (o escribí otra en MakerWorld) y bajá hasta el final de los resultados: todo lo que aparezca se suma solo, sin repetidos.</div>'
+    + '<div data-sugg style="max-height:34vh;overflow:auto;margin:0 -4px 12px;padding:0 4px">' + (sugg || []).map(function (g) {
+      return '<div style="margin:0 0 8px"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:4px">' + g.n + '</div><div style="display:flex;flex-wrap:wrap;gap:5px">'
+        + g.t.map(function (t) { return '<button data-go="' + t.replace(/"/g, '') + '" style="font:600 12.5px system-ui,sans-serif;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:5px 10px;cursor:pointer">' + t + '</button>'; }).join('') + '</div></div>';
+    }).join('') + '</div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button data-send style="' + bs + 'background:#fff;color:#630F0F">Publicar todo</button><button data-pause style="' + bs + 'background:rgba(255,255,255,.15);color:#fff">Pausar</button><button data-cancel style="' + bs + 'background:transparent;color:#fff;opacity:.8">Descartar</button></div>';
   document.body.appendChild(box);
   var q = function (s) { return box.querySelector(s); };
@@ -206,7 +212,31 @@ export function collectFromMakerworld(origin) {
     q('[data-state]').textContent = paused ? 'En pausa' : 'Grabando para Casa B3D';
     q('[data-dot]').style.background = paused ? '#bbb' : '#ff4d4f';
     q('[data-pause]').textContent = paused ? 'Seguir' : 'Pausar';
+    var GOAL = 300, pct = Math.min(100, Math.round(list.length * 100 / GOAL));
+    q('[data-bar]').style.width = pct + '%';
+    q('[data-goal]').textContent = list.length >= GOAL ? '¡Llegaste a ' + GOAL + '! Tocá “Publicar todo”.' : 'Meta: ' + GOAL + ' · faltan ' + (GOAL - list.length);
+    q('[data-send]').style.boxShadow = list.length >= GOAL ? '0 0 0 4px rgba(255,255,255,.45)' : 'none';
+    var done = {};
+    Object.keys(keys).forEach(function (k) { done[k.toLowerCase()] = 1; });
+    [].forEach.call(box.querySelectorAll('[data-go]'), function (b) {
+      var on = done[b.getAttribute('data-go').toLowerCase()], cur = b.getAttribute('data-go').toLowerCase() === label().toLowerCase();
+      b.style.textDecoration = on && !cur ? 'line-through' : 'none';
+      b.style.opacity = on && !cur ? '.5' : '1';
+      b.style.background = cur ? '#fff' : 'rgba(255,255,255,.1)';
+      b.style.color = cur ? '#630F0F' : '#fff';
+    });
   };
+  // Buscar una sugerida: como si la persona la escribiera en el buscador de MakerWorld.
+  var go = function (term) {
+    save();
+    var lang = location.pathname.split('/')[1] || '';
+    if (!/^[a-z]{2}(-[a-z]{2})?$/i.test(lang)) lang = 'en';
+    var url = '/' + lang + '/search/models?keyword=' + encodeURIComponent(term);
+    window.scrollTo(0, 0);
+    try { if (window.next && window.next.router && typeof window.next.router.push === 'function') { window.next.router.push(url); return; } } catch (e) { }
+    location.href = url;
+  };
+  box.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-go]'); if (b) go(b.getAttribute('data-go')); });
   var tick = function () {
     if (paused || /\/models\/\d+/.test(location.pathname)) { draw(); return; }
     here = collect(); save(); draw();
@@ -236,7 +266,8 @@ export function collectFromMakerworld(origin) {
 }
 
 export function bookmarkletCode(origin) {
-  return `javascript:${encodeURIComponent(`(${collectFromMakerworld.toString()})(${JSON.stringify(origin)})`)}`;
+  const sugg = CATEGORIES.map((c) => ({ n: c.short, t: [...(c.mw || []), ...(c.more || [])] }));
+  return `javascript:${encodeURIComponent(`(${collectFromMakerworld.toString()})(${JSON.stringify(origin)},${JSON.stringify(sugg)})`)}`;
 }
 
 function readIncoming(params) {
@@ -299,8 +330,8 @@ export async function renderCurate(main, params) {
 
     <section class="cbox">
       <h2>1 · Botón para tu navegador <span class="hint">(una sola vez, en la computadora)</span></h2>
-      <p>Arrastrá este botón a la barra de favoritos. <b>Si ya tenías uno, borralo y arrastrá este de nuevo</b> (versión nueva: modo grabación). Después, en MakerWorld:</p>
-      <ul class="howto"><li><b>Modo grabación (lo más rápido):</b> en cualquier búsqueda de MakerWorld tocá el favorito <b>una sola vez</b>. Aparece un cartel “Grabando”. Desde ahí solo buscá: escribí “maceta”, Enter; “llavero”, Enter; “soporte celular”, Enter… y bajá hasta el final de cada resultado. Todo lo que aparece en pantalla se suma solo, separado por búsqueda y sin repetidos. Al terminar tocá <b>Publicar todo</b> en el cartel: se abre tu lista con la categoría de cada búsqueda ya sugerida, y publicás con un clic. Si la página de MakerWorld se recarga, tocá el favorito otra vez: lo grabado no se pierde.</li><li><b>En un modelo</b>: tocá el favorito y se carga ese modelo <b>completo</b>, con todas sus fotos en alta calidad, la descripción del autor y los detalles (medidas, materiales, colores, tiempo, peso, placas). Si ya estaba publicado, se actualiza sin perder la categoría ni la licencia.</li></ul><p class="hint">Las búsquedas y categorías de MakerWorld solo muestran la foto de portada. Para sumar las demás fotos y los detalles, abrí el modelo y tocá el favorito ahí. También podés completar los detalles a mano con “Editar” en la lista de publicados.</p>
+      <p>Arrastrá este botón a la barra de favoritos. <b>Si ya tenías uno, borralo y arrastrá este de nuevo</b> (versión nueva: modo grabación con búsquedas sugeridas). Después, en MakerWorld:</p>
+      <ul class="howto"><li><b>Modo grabación (lo más rápido):</b> en cualquier búsqueda de MakerWorld tocá el favorito <b>una sola vez</b>. Aparece un cartel “Grabando”. Desde ahí tocá las búsquedas sugeridas del cartel (o escribí las tuyas en MakerWorld) y bajá hasta el final de cada resultado. Todo lo que aparece en pantalla se suma solo, separado por búsqueda y sin repetidos. Al terminar tocá <b>Publicar todo</b> en el cartel: se abre tu lista con la categoría de cada búsqueda ya sugerida, y publicás con un clic. Si la página de MakerWorld se recarga, tocá el favorito otra vez: lo grabado no se pierde.</li><li><b>En un modelo</b>: tocá el favorito y se carga ese modelo <b>completo</b>, con todas sus fotos en alta calidad, la descripción del autor y los detalles (medidas, materiales, colores, tiempo, peso, placas). Si ya estaba publicado, se actualiza sin perder la categoría ni la licencia.</li></ul><p class="hint">Las búsquedas y categorías de MakerWorld solo muestran la foto de portada. Para sumar las demás fotos y los detalles, abrí el modelo y tocá el favorito ahí. También podés completar los detalles a mano con “Editar” en la lista de publicados.</p>
       <p><a class="btn btn--primary bookmarklet" href="${esc(bookmarkletCode(origin))}" onclick="event.preventDefault();alert('Arrastrá este botón a la barra de favoritos.')">＋ Agregar a B3D</a></p>
       <p class="hint">Sin el botón también funciona: pegá el enlace del modelo y, en MakerWorld, hacé clic derecho sobre la foto → “Copiar dirección de imagen”.</p>
     </section>
@@ -539,9 +570,9 @@ export async function renderCurate(main, params) {
 function guessCategory(keyword) {
   const k = String(keyword || '').trim().toLowerCase();
   if (k) {
-    const byMw = CATEGORIES.find((c) => (c.mw || []).some((t) => t.toLowerCase() === k));
+    const byMw = CATEGORIES.find((c) => [...(c.mw || []), ...(c.more || [])].some((t) => t.toLowerCase() === k));
     if (byMw) return byMw.id;
-    const byWord = CATEGORIES.find((c) => [...(c.mw || []), ...c.keywords].some((t) => k.includes(t.toLowerCase()) || t.toLowerCase().includes(k)));
+    const byWord = CATEGORIES.find((c) => [...(c.mw || []), ...(c.more || []), ...c.keywords].some((t) => k.includes(t.toLowerCase()) || t.toLowerCase().includes(k)));
     if (byWord) return byWord.id;
   }
   return getLastCat();
