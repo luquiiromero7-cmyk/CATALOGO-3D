@@ -17,8 +17,8 @@ test('/api/search responde con datos demo marcados', async () => {
 });
 
 test('/api/search con categoría', async () => {
-  const body = await (await searchFn(new Request('http://x/api/search?cat=repuestos'))).json();
-  assert.ok(body.items.length && body.items.every((m) => m.category === 'repuestos'));
+  const body = await (await searchFn(new Request('http://x/api/search?cat=hobby'))).json();
+  assert.ok(body.items.length && body.items.every((m) => m.category === 'hobby'));
 });
 
 test('/api/model devuelve un modelo demo y 404 si no existe', async () => {

@@ -35,13 +35,18 @@ const raw = [
   ['Calibre de roscas', 'herramientas', 'wrench', [C.yellow, C.blue], 'Plantilla de medición rápida para tornillos y roscas métricas.', ['herramientas', 'calibre', 'medicion', 'tornillo', 'rosca'], false],
   ['Maqueta de casa modular', 'arquitectura', 'house', [C.white, C.wood], 'Maqueta de vivienda a escala con techo desmontable. Útil para presentaciones de proyectos.', ['maqueta', 'arquitectura', 'casa', 'escala'], true],
   ['Maqueta de edificio a escala', 'arquitectura', 'house', [C.grey, C.white], 'Volumen de edificio para maquetas urbanas y estudios de arquitectura.', ['maqueta', 'edificio', 'arquitectura', 'urbano'], false],
+  ['Soporte de bobina de filamento', 'impresora3d', 'organizer', [C.black, C.red], 'Soporte con rodamientos para que la bobina de filamento gire suave al imprimir.', ['impresora', 'filamento', 'bobina', 'soporte'], false],
+  ['Casco de cosplay galáctico', 'cosplay', 'trophy', [C.white, C.black], 'Casco para disfraz impreso en partes, listo para lijar y pintar.', ['cosplay', 'casco', 'disfraz'], false],
+  ['Sistema solar didáctico', 'educacion', 'knob', [C.blue, C.yellow, C.orange], 'Maqueta del sistema solar para el aula, con planetas encastrables.', ['educacion', 'escuela', 'ciencia', 'planetas'], false],
   ['Trofeo personalizado', 'regalos', 'trophy', [C.yellow, C.red, C.white], 'Trofeo con base para grabar nombre, fecha o logo. Ideal para torneos y eventos.', ['trofeo', 'regalo', 'evento', 'personalizado', 'premio'], true],
   ['Lámpara de mesa decorativa', 'especiales', 'lamp', [C.white, C.orange], 'Pantalla de lámpara con difusión suave de luz. Pieza especial de decoración.', ['lampara', 'luz', 'decoracion', 'especial'], false],
   ['Engranaje planetario de exhibición', 'especiales', 'gear', [C.teal, C.orange], 'Mecanismo planetario funcional para exhibición, enseñanza o escritorio.', ['engranaje', 'mecanismo', 'exhibicion', 'educativo', 'especial'], false],
   ['Soporte de matafuego para auto', 'automotor', 'organizer', [C.red, C.black], 'Soporte para fijar el matafuego bajo el asiento o en el baúl.', ['auto', 'matafuego', 'soporte', 'seguridad'], false],
 ];
 
-export const DEMO_MODELS = raw.map(([title, category, kind, colors, description, tags, featured], i) => ({
+import { normalizeCategory } from './categories.js';
+
+export const DEMO_MODELS = raw.map(([title, category0, kind, colors, description, tags, featured], i) => { const category = normalizeCategory({ title, category: category0, tags }); return {
   id: `demo-${String(i + 1).padStart(3, '0')}`,
   source: 'demo',
   isDemo: true,
@@ -55,4 +60,4 @@ export const DEMO_MODELS = raw.map(([title, category, kind, colors, description,
   makerworldUrl: null,
   images: [],
   illustration: { kind, colors },
-}));
+}; });

@@ -8,7 +8,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMakerworldUrl } from '../../../public/js/data/search.js';
-import { CATEGORIES } from '../../../public/js/data/categories.js';
+import { CATEGORIES, normalizeCategory } from '../../../public/js/data/categories.js';
 
 const KEY = 'curated-models';
 const localFile = () => path.join(process.env.B3D_DATA_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.data'), 'curated.json');
@@ -30,7 +30,7 @@ async function blobStore() {
   return storePromise;
 }
 
-export async function listCurated() {
+async function readAll() {
   const store = await blobStore();
   if (store) return (await store.get(KEY, { type: 'json' })) || [];
   try {
@@ -38,6 +38,14 @@ export async function listCurated() {
   } catch {
     return [];
   }
+}
+
+/** Modelos publicados. Los que tenían una categoría vieja se ubican en la actual que corresponde. */
+export async function listCurated() {
+  return (await readAll()).map((m) => {
+    const category = normalizeCategory(m);
+    return category === m.category ? m : { ...m, category };
+  });
 }
 
 async function saveAll(list) {

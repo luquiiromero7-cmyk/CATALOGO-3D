@@ -31,8 +31,8 @@ test('las categorías filtran', () => {
     assert.ok(r.length >= 1, `categoría ${c.id} vacía`);
     assert.ok(r.every((m) => m.category === c.id));
   }
-  const autoSoportes = s('soporte', 'automotor');
-  assert.ok(autoSoportes.length >= 1 && autoSoportes.every((m) => m.category === 'automotor'));
+  const autoSoportes = s('soporte', 'hobby');
+  assert.ok(autoSoportes.length >= 1 && autoSoportes.every((m) => m.category === 'hobby'));
 });
 
 test('enlaces de MakerWorld pegados: se valida y se conserva el enlace exacto', () => {

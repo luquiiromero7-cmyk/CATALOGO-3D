@@ -46,17 +46,17 @@ step('Búsqueda en vivo desde la barra superior');
 // 2. Categorías
 await page.goto(BASE + '/#/');
 await page.waitForSelector('.cat');
-await page.locator('.cat', { hasText: 'Repuestos y soluciones técnicas' }).click();
+await page.locator('.cat', { hasText: 'Hogar' }).click();
 await page.waitForSelector('#results .card');
-assert.equal(await page.locator('#results-title').innerText(), 'Repuestos y soluciones técnicas');
+assert.equal(await page.locator('#results-title').innerText(), 'Hogar');
 const repTitles = await page.locator('#results .card__title').allInnerTexts();
 assert.ok(repTitles.length >= 2);
-await page.locator('.pills .pill', { hasText: 'Automotor' }).click();
-await page.waitForFunction(() => location.hash.includes('cat=automotor') && document.querySelector('#results-title')?.textContent === 'Automotor y motocicletas' && document.querySelector('#results .card'));
+await page.locator('.pills .pill', { hasText: 'Hobby y DIY' }).click();
+await page.waitForFunction(() => location.hash.includes('cat=hobby') && document.querySelector('#results-title')?.textContent === 'Hobby y DIY' && document.querySelector('#results .card'));
 const autoTitles = await page.locator('#results .card__title').allInnerTexts();
 assert.ok(autoTitles.length >= 2 && autoTitles.join() !== repTitles.join());
 await shot('03-categoria');
-step(`Las categorías funcionan (repuestos: ${repTitles.length}, automotor: ${autoTitles.length})`);
+step(`Las categorías funcionan (hogar: ${repTitles.length}, hobby: ${autoTitles.length})`);
 
 // 3. Ficha
 await page.locator('#results .card', { hasText: 'Soporte de celular para rejilla de auto' }).click();

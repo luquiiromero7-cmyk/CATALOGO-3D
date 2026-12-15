@@ -28,7 +28,7 @@ const search = async (k) => { await page.fill('#q', k); await page.press('#q', '
 await page.goto('https://makerworld.com/es/search/models?keyword=planter');
 await run(); await total(40);
 console.log('✔ Un toque: empieza a grabar y anota los 40 de la búsqueda');
-assert.equal(await page.locator('#b3d-rec [data-go]').count(), 80, 'muestra las 80 búsquedas sugeridas');
+assert.equal(await page.locator('#b3d-rec [data-go]').count(), 100, 'muestra las 100 búsquedas sugeridas');
 assert.match(await page.locator('#b3d-rec [data-goal]').innerText(), /faltan 260/);
 await page.click('#b3d-rec [data-go="vase"]'); await total(75);
 assert.match(page.url(), /keyword=vase/);
@@ -56,13 +56,13 @@ assert.match(await cur.locator('.notice--ok').first().innerText(), /118.*4 búsq
 const cats = await cur.locator('.bf-cat').evaluateAll((els) => els.map((e) => e.value));
 assert.deepEqual(cats.slice(0, 3), ['hogar', 'hogar', 'juguetes']);
 console.log('✔ "Publicar todo" abre la lista: 118 modelos en 4 búsquedas, categorías sugeridas', cats);
-await cur.selectOption('.bf-cat[data-group="3"]', 'especiales');
+await cur.selectOption('.bf-cat[data-group="3"]', 'arte');
 await cur.fill('#bf-key', 'clave-de-prueba-123'); await cur.check('input[name=ack]'); await cur.click('#bulk-submit');
 await cur.waitForFunction(() => /Listo/.test(document.querySelector('#bulk-status').textContent), null, { timeout: 30000 });
 assert.match(await cur.locator('#bulk-status').innerText(), /118 nuevos/);
 const api = await (await fetch(BASE + '/api/curated')).json();
 const byCat = api.reduce((o, m) => ((o[m.category] = (o[m.category] || 0) + 1), o), {});
-assert.deepEqual(byCat, { hogar: 75, juguetes: 40, especiales: 3 });
+assert.deepEqual(byCat, { hogar: 75, juguetes: 40, arte: 3 });
 console.log('✔ Publicado:', byCat);
 await cur.screenshot({ path: (process.argv[2] || '.') + '/rec-lista.png' });
 assert.deepEqual(errors, []); console.log('MODO GRABACIÓN OK'); await b.close();

@@ -8,7 +8,7 @@
 // imagen original: el catálogo la muestra desde MakerWorld, con atribución y
 // enlace, sin copiarla ni volver a publicarla.
 import { esc } from '../lib/dom.js?v=__V__';
-import { CATEGORIES } from '../data/categories.js?v=__V__';
+import { CATEGORIES, categoryForText } from '../data/categories.js?v=__V__';
 import { parseMakerworldUrl, makerworldSearchUrl } from '../data/search.js?v=__V__';
 import { cardHtml } from './components.js?v=__V__';
 
@@ -568,14 +568,7 @@ export async function renderCurate(main, params) {
 // ── Importación en lote ─────────────────────────────────────────────────────
 /** Categoría sugerida para la búsqueda de MakerWorld de la que vienen los modelos. */
 function guessCategory(keyword) {
-  const k = String(keyword || '').trim().toLowerCase();
-  if (k) {
-    const byMw = CATEGORIES.find((c) => [...(c.mw || []), ...(c.more || [])].some((t) => t.toLowerCase() === k));
-    if (byMw) return byMw.id;
-    const byWord = CATEGORIES.find((c) => [...(c.mw || []), ...(c.more || []), ...c.keywords].some((t) => k.includes(t.toLowerCase()) || t.toLowerCase().includes(k)));
-    if (byWord) return byWord.id;
-  }
-  return getLastCat();
+  return categoryForText(keyword) || getLastCat();
 }
 
 const prettyDbg = (d) => { try { return JSON.stringify(JSON.parse(d), null, 1); } catch { return String(d).slice(0, 2000); } };
