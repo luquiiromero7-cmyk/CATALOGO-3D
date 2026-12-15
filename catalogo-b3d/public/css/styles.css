@@ -949,9 +949,6 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
 .hero__word img { width: 100%; height: auto; display: block; }
 .footer { position: relative; overflow: hidden; }
 .footer__logo { background: none; border-radius: 0; padding: 0; box-shadow: none; width: 96px; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .3)); }
-.footer__word { max-width: var(--maxw); margin: 28px auto 0; padding: 0 16px; opacity: calc(.1 + var(--p, 1) * .9);
-  transform: translateY(calc((1 - var(--p, 1)) * 60px)); }
-.footer__word img { display: block; width: 100%; max-width: 820px; height: auto; margin: 0 auto; opacity: .95; }
 @media (min-width: 980px) {
   .hero__badge { width: 220px; }
   .hero--stage .hero__grid { grid-template-areas: 'badge stage' 'copy stage'; grid-template-rows: auto 1fr; row-gap: 0; align-items: start; }
@@ -960,7 +957,6 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
   .hero--stage .hero__stage { grid-area: stage; align-self: center; }
   .footer__logo { width: 120px; }
 }
-@media (min-width: 1300px) { .footer__word { padding: 0 32px; } }
 
 /* ── Movimiento al desplazarse (solo si el dispositivo no pidió menos movimiento) ── */
 .scroll-progress { position: absolute; left: 0; bottom: -1px; height: 3px; width: 100%; background: var(--red); transform-origin: 0 50%; transform: scaleX(var(--scroll-p, 0)); pointer-events: none; }
@@ -981,6 +977,21 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
 @media (prefers-reduced-motion: reduce) {
   [data-parallax], .marquee__shift { transform: none !important; }
   .hero__copy[data-parallax] { opacity: 1; }
-  .footer__word { opacity: 1; transform: none; }
   .scroll-progress { display: none; }
 }
+
+/* ── Banner: foto más chica (2/3) y servicios destacados ──────────────────── */
+.hero__stage { max-width: 430px; }
+@media (min-width: 980px) {
+  .hero--stage .hero__grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 48px; }
+  .hero--stage .hero__stage { max-width: 420px; }
+  .hero__services { max-width: none; gap: 14px; margin-top: 26px; }
+  .hero__services a { flex-direction: column; align-items: flex-start; gap: 14px; padding: 20px 18px; border-radius: 18px; }
+  .hero__svc-ico { width: 48px; height: 48px; border-radius: 14px; }
+  .hero__svc-ico svg { width: 26px; height: 26px; }
+  .hero__services b { font-size: 17px; }
+  .hero__services small { font-size: 14px; margin-top: 4px; }
+  .hero__services a:hover { transform: translateY(-3px); }
+  .hero__services a { transition: background .2s, border-color .2s, transform .2s; }
+}
+@media (min-width: 1700px) { .hero--stage .hero__stage { max-width: 500px; } }
