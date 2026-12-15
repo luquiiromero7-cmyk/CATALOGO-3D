@@ -21,7 +21,7 @@ const setLastCat = (v) => { try { localStorage.setItem(CAT_STORAGE, v); } catch 
 function quickLoadHtml() {
   return `<section class="cbox quick" id="quick">
       <h2>Carga rápida por categoría</h2>
-      <p>Tocá una búsqueda: se abre MakerWorld con modelos de esa categoría. Tocá <b>＋ Agregar a B3D</b> una vez: los modelos <b>se suman a tu lista</b> con la categoría ya elegida. Repetí con otras búsquedas y, al final, publicá todo junto.</p>
+      <p>Tocá una búsqueda para abrirla en MakerWorld y activá ahí el <b>modo grabación</b> con el favorito <b>＋ Agregar a B3D</b>. Después seguí buscando en el buscador de MakerWorld: todo se suma solo y, al final, publicás todo junto.</p>
       <div class="quick__list">
         ${CATEGORIES.map((c) => `<div class="quick__row" data-cat="${c.id}">
           <div class="quick__head"><b>${esc(c.name)}</b><span class="quick__count" data-count="${c.id}">…</span></div>
@@ -146,9 +146,26 @@ export function collectFromMakerworld(origin) {
     send('d', { u: location.href.split(/[?#]/)[0], t: (meta('og:title') || document.title).replace(/\s*[|\-–]\s*MakerWorld.*$/i, ''), i: uniq.slice(0, 12), x: text.slice(0, 4000), a: author, s: specs });
     return;
   }
+  // ── Modo grabación: mientras la persona navega MakerWorld (busca, baja, cambia de página),
+  // cada modelo que aparece en pantalla se anota solo. No baja la página ni hace clics por su cuenta.
+  if (window.__b3dRec) { window.__b3dRec.show(); return; }
   var idsIn = function (el) { var s = {}; [].forEach.call(el.querySelectorAll('a[href*="/models/"]'), function (a) { var id = modelId(a.getAttribute('href')); if (id) s[id] = 1; }); return Object.keys(s).length; };
+  var RKEY = 'b3d-rec';
   var found = {};
+  try {
+    var saved = JSON.parse(localStorage.getItem(RKEY) || 'null');
+    if (saved && Date.now() - saved.t < 12 * 60 * 60 * 1000 && saved.f) found = saved.f;
+  } catch (e) { }
+  var save = function () { try { localStorage.setItem(RKEY, JSON.stringify({ t: Date.now(), f: found })); } catch (e) { } };
+  var label = function () {
+    var q = new URLSearchParams(location.search);
+    var k = q.get('keyword') || q.get('q') || '';
+    if (k) return k.trim().slice(0, 80);
+    var parts = location.pathname.split('/').filter(Boolean).filter(function (x) { return !/^[a-z]{2}(-[a-z]{2})?$/i.test(x); });
+    return parts.length ? decodeURIComponent(parts.join(' / ')).replace(/[-_]+/g, ' ').slice(0, 80) : 'MakerWorld';
+  };
   var collect = function () {
+    var k = label(), here = 0;
     [].forEach.call(document.querySelectorAll('a[href*="/models/"]'), function (a) {
       var id = modelId(a.getAttribute('href'));
       if (!id) return;
@@ -156,104 +173,66 @@ export function collectFromMakerworld(origin) {
       while (card.parentElement && card.parentElement !== document.body && idsIn(card.parentElement) === 1) card = card.parentElement;
       var img = [].slice.call(card.querySelectorAll('img')).filter(function (i) { return isMw(imgSrc(i)); })[0];
       if (!img) return;
-      var item = found[id] || { u: a.href.split(/[?#]/)[0], i: [imgSrc(img)], t: '', a: '' };
+      var item = found[id] || { u: a.href.split(/[?#]/)[0], i: [imgSrc(img)], t: '', a: '', k: k };
       var title = a.getAttribute('title') || img.getAttribute('alt') || ((a.textContent || '').trim().split('\n')[0]);
       title = (title || '').replace(/\s+/g, ' ').trim();
       if (title && title.length < 140 && title.length > item.t.length) item.t = title;
       var au = card.querySelector('a[href*="/@"]');
       if (au && !item.a) item.a = ((au.textContent || '').trim() || (au.getAttribute('href').split('/@')[1] || '').split(/[/?#]/)[0]).slice(0, 80);
+      if (item.t) here += 1;
       found[id] = item;
     });
-    return Object.keys(found).map(function (k) { return found[k]; }).filter(function (x) { return x.t; });
+    return here;
   };
-  var MAX = 120;
-  var keyword = new URLSearchParams(location.search).get('keyword') || '';
-  var SKEY = 'b3d-found:' + location.pathname + ':' + keyword;
-  try {
-    var saved = JSON.parse(sessionStorage.getItem(SKEY) || 'null');
-    if (saved && Date.now() - saved.t < 20 * 60 * 1000) Object.keys(saved.f).forEach(function (k) { found[k] = saved.f[k]; });
-  } catch (e) { }
-  var save = function () { try { sessionStorage.setItem(SKEY, JSON.stringify({ t: Date.now(), f: found })); } catch (e) { } };
-  var pages = 1, pageFails = 0, afterPage = false;
-  var win = window.open('', '_blank');
-  if (win) { try { win.document.title = 'B3D'; win.document.body.innerHTML = '<p style="font:16px sans-serif;padding:24px">Casa B3D: juntando modelos de MakerWorld…</p>'; } catch (e) { } }
+  var ready = function () { return Object.keys(found).map(function (id) { return found[id]; }).filter(function (x) { return x.t; }); };
+  var paused = false, here = 0;
   var box = document.createElement('div');
-  box.style.cssText = 'position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);background:#630F0F;color:#fff;font:600 15px/1.3 sans-serif;padding:12px 18px;border-radius:14px;box-shadow:0 6px 0 #E61A1D,0 12px 30px rgba(0,0,0,.35)';
+  box.id = 'b3d-rec';
+  box.style.cssText = 'position:fixed;z-index:2147483647;right:18px;bottom:18px;width:300px;background:#630F0F;color:#fff;font:500 14px/1.35 system-ui,sans-serif;padding:14px 16px 16px;border-radius:16px;box-shadow:0 6px 0 #E61A1D,0 14px 34px rgba(0,0,0,.4)';
+  var bs = 'font:700 13px system-ui,sans-serif;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;';
+  box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px"><span data-dot style="width:10px;height:10px;border-radius:50%;background:#ff4d4f;box-shadow:0 0 0 4px rgba(255,77,79,.3)"></span><span data-state>Grabando para Casa B3D</span></div>'
+    + '<div data-total style="font-size:26px;font-weight:800;margin:8px 0 2px">0 modelos</div>'
+    + '<div data-here style="opacity:.85;font-size:13px"></div>'
+    + '<div style="opacity:.75;font-size:12.5px;margin:8px 0 12px">Buscá otra cosa o bajá hasta el final de los resultados: todo lo que aparezca se suma solo, sin repetidos.</div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button data-send style="' + bs + 'background:#fff;color:#630F0F">Publicar todo</button><button data-pause style="' + bs + 'background:rgba(255,255,255,.15);color:#fff">Pausar</button><button data-cancel style="' + bs + 'background:transparent;color:#fff;opacity:.8">Descartar</button></div>';
   document.body.appendChild(box);
-  var startY = window.scrollY, steps = 0, still = 0, last = 0;
-  var scrollers = function () {
-    return [].slice.call(document.querySelectorAll('main, div, section')).filter(function (el) {
-      if (el.scrollHeight <= el.clientHeight + 50 || el.clientHeight < 200) return false;
-      var o = getComputedStyle(el).overflowY;
-      return (o === 'auto' || o === 'scroll') && el.querySelector('a[href*="/models/"]');
-    });
+  var q = function (s) { return box.querySelector(s); };
+  var draw = function () {
+    var list = ready(), keys = {};
+    list.forEach(function (x) { keys[x.k] = 1; });
+    var n = Object.keys(keys).length;
+    q('[data-total]').textContent = list.length + ' modelo' + (list.length === 1 ? '' : 's');
+    q('[data-here]').textContent = n + ' búsqueda' + (n === 1 ? '' : 's') + ' · en esta página: ' + here + ' (“' + label() + '”)';
+    q('[data-state]').textContent = paused ? 'En pausa' : 'Grabando para Casa B3D';
+    q('[data-dot]').style.background = paused ? '#bbb' : '#ff4d4f';
+    q('[data-pause]').textContent = paused ? 'Seguir' : 'Pausar';
   };
-  var loadMore = function () {
-    var re = /^(load more|show more|more|ver más|ver mas|cargar más|cargar mas|mostrar más|mostrar mas)$/i;
-    var btn = [].slice.call(document.querySelectorAll('button, a[role="button"], div[role="button"]')).filter(function (b) {
-      return re.test((b.textContent || '').trim()) && b.offsetParent !== null && !b.disabled;
-    })[0];
-    if (btn) { btn.click(); return true; }
-    return false;
+  var tick = function () {
+    if (paused || /\/models\/\d+/.test(location.pathname)) { draw(); return; }
+    here = collect(); save(); draw();
   };
-  var lastModelLink = function () { var all = document.querySelectorAll('a[href*="/models/"]'); return all[all.length - 1]; };
-  var nextPage = function () {
-    var lastA = lastModelLink();
-    var sel = '[aria-label*="next" i], [aria-label*="siguiente" i], [title*="next" i], [title*="siguiente" i], [rel="next"], [class*="pagination-next" i] > *, [class*="pagination-next" i]';
-    var b = [].slice.call(document.querySelectorAll(sel)).filter(function (el) {
-      if (el.offsetParent === null || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
-      if (/disabled/i.test(el.className + ' ' + (el.parentElement ? el.parentElement.className : ''))) return false;
-      if (el.closest && el.closest('a[href*="/models/"]')) return false;
-      return !lastA || (lastA.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-    })[0];
-    if (!b) {
-      var cur = document.querySelector('[aria-current="page"], [aria-current="true"], [class*="pagin" i] [class*="active" i], [class*="pagin" i] [class*="selected" i], [class*="pagin" i] [class*="current" i]');
-      var num = cur ? parseInt((cur.textContent || '').trim(), 10) : NaN;
-      if (!isNaN(num)) b = [].slice.call(document.querySelectorAll('[class*="pagin" i] a, [class*="pagin" i] button, [class*="pagin" i] li, nav a, nav button')).filter(function (el) { return (el.textContent || '').trim() === String(num + 1) && el.offsetParent !== null; })[0];
-    }
-    if (!b && lastA) {
-      b = [].slice.call(document.querySelectorAll('button, a, [role="button"]')).filter(function (el) {
-        var t = (el.textContent || '').trim();
-        return el.offsetParent !== null && !el.disabled && (lastA.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && /^(>|›|»|→|next|siguiente|next page|página siguiente)$/i.test(t);
-      })[0];
-    }
-    if (b && !/^(A|BUTTON)$/.test(b.tagName) && b.getAttribute('role') !== 'button') b = b.querySelector('button, a, [role="button"]') || b;
-    if (b && pageFails < 2) { save(); b.click(); return true; }
-    return false;
+  var timer = setInterval(tick, 1200);
+  var stop = function () { clearInterval(timer); box.remove(); window.__b3dRec = null; };
+  q('[data-pause]').onclick = function () { paused = !paused; draw(); };
+  q('[data-cancel]').onclick = function () {
+    if (!confirm('¿Descartar los ' + ready().length + ' modelos grabados? No se publica nada.')) return;
+    try { localStorage.removeItem(RKEY); } catch (e) { }
+    stop();
   };
-  var startH = document.documentElement.scrollHeight;
-  var debug = function () {
-    var lastA = lastModelLink();
-    var after = lastA ? [].slice.call(document.querySelectorAll('button, a, [role="button"], li, nav')).filter(function (el) { return el.offsetParent !== null && (lastA.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !el.closest('footer'); }).slice(0, 14) : [];
-    var desc = function (el) { return el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (el.getAttribute('aria-label') ? '[' + el.getAttribute('aria-label') + ']' : '') + ' "' + (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 25) + '"'; };
-    return { v: 3, steps: steps, pages: pages, still: still, pf: pageFails, h: startH + '>' + document.documentElement.scrollHeight, sc: scrollers().length, pag: [].slice.call(document.querySelectorAll('[class*="pagin" i], [class*="pager" i]')).slice(0, 4).map(desc), after: after.map(desc) };
+  q('[data-send]').onclick = function () {
+    tick();
+    var list = ready();
+    if (!list.length) { alert('Todavía no apareció ningún modelo. Hacé una búsqueda en MakerWorld.'); return; }
+    var groups = {}, order = [];
+    list.forEach(function (x) { if (!groups[x.k]) { groups[x.k] = []; order.push(x.k); } groups[x.k].push({ u: x.u, i: x.i, t: x.t, a: x.a }); });
+    var url = origin + '/#/curar?g=' + encodeURIComponent(JSON.stringify(order.map(function (k) { return { k: k, b: groups[k] }; })));
+    var w = window.open(url, 'b3d-catalogo');
+    if (!w) { alert('El navegador bloqueó la ventana nueva. Permití las ventanas emergentes de makerworld.com y tocá “Publicar todo” otra vez.'); return; }
+    try { localStorage.removeItem(RKEY); } catch (e) { }
+    stop();
   };
-  var finish = function () {
-    var list = collect();
-    try { sessionStorage.removeItem(SKEY); } catch (e) { }
-    box.remove();
-    window.scrollTo(0, startY);
-    scrollers().forEach(function (el) { el.scrollTop = 0; });
-    if (!list.length) { if (win) win.close(); alert('No encontré modelos con imagen en esta página. Probá en una búsqueda de MakerWorld.'); return; }
-    var dbg = '';
-    try { dbg = '&dbg=' + encodeURIComponent(JSON.stringify(debug())); } catch (e) { }
-    var url = origin + '/#/curar?b=' + encodeURIComponent(JSON.stringify(list.slice(0, MAX))) + (keyword ? '&k=' + encodeURIComponent(keyword) : '') + dbg;
-    if (win && !win.closed) win.location.href = url; else location.href = url;
-  };
-  var step = function () {
-    var n = collect().length;
-    save();
-    box.textContent = 'Casa B3D (v3): ' + n + ' modelos encontrados' + (pages > 1 ? ' · página ' + pages : '') + '…';
-    if (n === last) still += 1; else still = 0;
-    if (afterPage) { if (n === last) pageFails += 1; else pageFails = 0; afterPage = false; }
-    last = n; steps += 1;
-    if (n >= MAX || still >= 6 || steps >= 60) { finish(); return; }
-    window.scrollBy(0, Math.round(window.innerHeight * 0.85));
-    scrollers().forEach(function (el) { el.scrollTop += Math.round(el.clientHeight * 0.85); });
-    if (still >= 2 && !loadMore() && nextPage()) { pages += 1; still = 0; afterPage = true; window.scrollTo(0, 0); setTimeout(step, 2200); return; }
-    setTimeout(step, 1400);
-  };
-  step();
+  window.__b3dRec = { show: function () { box.style.display = ''; draw(); } };
+  tick();
 }
 
 export function bookmarkletCode(origin) {
@@ -279,7 +258,27 @@ function readBulk(params) {
   }
 }
 
+/** Lo que manda el modo grabación: varias búsquedas, cada una con sus modelos. */
+function readGroups(params) {
+  try {
+    const g = JSON.parse(params.get('g') || 'null');
+    if (!Array.isArray(g)) return null;
+    return g.map((x) => ({ k: String(x.k || ''), items: (Array.isArray(x.b) ? x.b : []).map((d) => ({ makerworldUrl: d.u || '', title: d.t || '', images: Array.isArray(d.i) ? d.i : [], author: d.a || '' })) }));
+  } catch {
+    return null;
+  }
+}
+
 export async function renderCurate(main, params) {
+  const recorded = readGroups(params);
+  if (recorded) {
+    const pend = loadPending();
+    const sum = { added: 0, repeated: 0, searches: 0 };
+    for (const g of recorded) { const r = addBatch(pend, g.items, g.k); sum.added += r.added; sum.repeated += r.repeated; if (g.items.length) sum.searches += 1; }
+    savePending(pend);
+    try { history.replaceState(history.state, '', '#/curar?lista=1'); } catch { /* vista previa */ }
+    return renderBulk(main, [], '', '', sum);
+  }
   const bulk = readBulk(params);
   if (bulk) return renderBulk(main, bulk, params.get('k') || '', params.get('dbg') || '');
   if (params.get('lista')) return renderBulk(main, [], '', '');
@@ -300,8 +299,8 @@ export async function renderCurate(main, params) {
 
     <section class="cbox">
       <h2>1 · Botón para tu navegador <span class="hint">(una sola vez, en la computadora)</span></h2>
-      <p>Arrastrá este botón a la barra de favoritos. <b>Si ya tenías uno, borralo y arrastrá este de nuevo</b> (versión nueva: carga la categoría entera con un clic). Después, en MakerWorld:</p>
-      <ul class="howto"><li><b>En una búsqueda o categoría</b> (por ejemplo “coaster”): tocá el favorito <b>una sola vez</b>. Baja la página solo, a ritmo de lectura, y junta hasta <b>120 modelos</b> (pasa de página solo si hace falta) con su foto real. La categoría queda elegida. <b>Si MakerWorld muestra solo 40</b> (no carga más al bajar), tocá “＋ Sumar otra búsqueda” en la lista y repetí con otra palabra (por ejemplo “coaster”, “coaster set”, “hexagon coaster”) o con el orden “Más descargados” / “Más nuevos”: todo se suma en la misma lista y los repetidos se descartan solos.</li><li><b>En un modelo</b>: tocá el favorito y se carga ese modelo <b>completo</b>, con todas sus fotos en alta calidad, la descripción del autor y los detalles (medidas, materiales, colores, tiempo, peso, placas). Si ya estaba publicado, se actualiza sin perder la categoría ni la licencia.</li></ul><p class="hint">Las búsquedas y categorías de MakerWorld solo muestran la foto de portada. Para sumar las demás fotos y los detalles, abrí el modelo y tocá el favorito ahí. También podés completar los detalles a mano con “Editar” en la lista de publicados.</p>
+      <p>Arrastrá este botón a la barra de favoritos. <b>Si ya tenías uno, borralo y arrastrá este de nuevo</b> (versión nueva: modo grabación). Después, en MakerWorld:</p>
+      <ul class="howto"><li><b>Modo grabación (lo más rápido):</b> en cualquier búsqueda de MakerWorld tocá el favorito <b>una sola vez</b>. Aparece un cartel “Grabando”. Desde ahí solo buscá: escribí “maceta”, Enter; “llavero”, Enter; “soporte celular”, Enter… y bajá hasta el final de cada resultado. Todo lo que aparece en pantalla se suma solo, separado por búsqueda y sin repetidos. Al terminar tocá <b>Publicar todo</b> en el cartel: se abre tu lista con la categoría de cada búsqueda ya sugerida, y publicás con un clic. Si la página de MakerWorld se recarga, tocá el favorito otra vez: lo grabado no se pierde.</li><li><b>En un modelo</b>: tocá el favorito y se carga ese modelo <b>completo</b>, con todas sus fotos en alta calidad, la descripción del autor y los detalles (medidas, materiales, colores, tiempo, peso, placas). Si ya estaba publicado, se actualiza sin perder la categoría ni la licencia.</li></ul><p class="hint">Las búsquedas y categorías de MakerWorld solo muestran la foto de portada. Para sumar las demás fotos y los detalles, abrí el modelo y tocá el favorito ahí. También podés completar los detalles a mano con “Editar” en la lista de publicados.</p>
       <p><a class="btn btn--primary bookmarklet" href="${esc(bookmarkletCode(origin))}" onclick="event.preventDefault();alert('Arrastrá este botón a la barra de favoritos.')">＋ Agregar a B3D</a></p>
       <p class="hint">Sin el botón también funciona: pegá el enlace del modelo y, en MakerWorld, hacé clic derecho sobre la foto → “Copiar dirección de imagen”.</p>
     </section>
@@ -579,7 +578,7 @@ function addBatch(p, items, keyword) {
   return { gi, added: fresh.length, repeated: items.length - fresh.length };
 }
 
-function renderBulk(main, items, keyword = '', dbg = '') {
+function renderBulk(main, items, keyword = '', dbg = '', recInfo = null) {
   const pend = loadPending();
   let current = -1;
   let info = null;
@@ -598,6 +597,7 @@ function renderBulk(main, items, keyword = '', dbg = '') {
   <div class="wrap curate curate--bulk">
     <div class="results-head"><h1>Lista para publicar: ${total} modelo${total === 1 ? '' : 's'}</h1>
       <p>${groups.length} búsqueda${groups.length === 1 ? '' : 's'} juntada${groups.length === 1 ? '' : 's'}. Podés seguir sumando: volvé a MakerWorld, abrí otra búsqueda y tocá el favorito. Cuando termines, publicá todo junto.</p></div>
+    ${recInfo ? `<div class="notice notice--ok"><span class="notice__tag">GRABADO</span><span>Llegaron <b>${recInfo.added}</b> modelos nuevos de ${recInfo.searches} búsqueda${recInfo.searches === 1 ? '' : 's'}${recInfo.repeated ? ` (${recInfo.repeated} ya estaban en la lista)` : ''}. Revisá la categoría de cada búsqueda y publicá.</span></div>` : ''}
     ${info ? `<div class="notice notice--ok"><span class="notice__tag">SUMADOS</span><span>Se agregaron <b>${info.added}</b> modelos${keyword ? ` de “${esc(keyword)}”` : ''}${info.repeated ? ` (${info.repeated} ya estaban en la lista)` : ''}.</span></div>` : ''}
     ${total ? '' : '<div class="empty"><h2>La lista está vacía</h2><p>Abrí una búsqueda de “Carga rápida” y tocá el favorito ＋ Agregar a B3D.</p><a class="btn btn--primary" href="#/curar">Ir a Carga rápida</a></div>'}
     <form id="bulk-form" novalidate ${total ? '' : 'hidden'}>

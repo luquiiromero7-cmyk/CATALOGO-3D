@@ -16,8 +16,11 @@ const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(BASE + '/#/curar');
 const href = await page.getAttribute('.bookmarklet', 'href');
 await page.goto('https://makerworld.com/es/search/models?keyword=coaster');
-const popupP = ctx.waitForEvent('page');
 await page.evaluate((code) => { (0, eval)(decodeURIComponent(code.slice('javascript:'.length))); }, href);
+// Modo grabación: aparece el cartel y cuenta lo que hay en pantalla.
+await page.waitForFunction(() => /5 modelos/.test(document.querySelector('#b3d-rec [data-total]')?.textContent || ''));
+const popupP = ctx.waitForEvent('page');
+await page.click('#b3d-rec [data-send]');
 const cur = await popupP;
 cur.on('pageerror', (e) => errors.push(e.message));
 await cur.waitForSelector('#bulk-form');
@@ -29,8 +32,8 @@ assert.deepEqual(a, [1,2,3,4,5].map((n) => 'Diseñador '+n));
 console.log('✔ Un clic en la búsqueda trae los 5 modelos con nombre, autor e imagen');
 await cur.fill('#bf-key', 'clave-de-prueba-123');
 await cur.click('#bulk-submit');
-await cur.waitForFunction(() => /categoría/.test(document.querySelector('#bulk-status').textContent));
-await cur.selectOption('#bf-cat', 'hogar');
+await cur.waitForFunction(() => /licencias/.test(document.querySelector('#bulk-status').textContent));
+assert.equal(await cur.inputValue('.bf-cat'), 'hogar'); // "coaster" ya trae la categoría sugerida
 await cur.locator('.bulk-item').nth(4).click();
 await cur.check('input[name=ack]');
 await cur.click('#bulk-submit');
