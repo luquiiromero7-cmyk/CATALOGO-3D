@@ -37,15 +37,26 @@ export function shrinkImage(file, max = 1600) {
   });
 }
 
-export function renderCustom(main) {
+// Atajos desde el banner: #/personalizado?tipo=repuestos deja elegido el tipo y adapta la ayuda.
+const PRESETS = {
+  repuestos: {
+    type: 'Repuestos técnicos',
+    title: 'Repuestos técnicos',
+    lead: '¿Se rompió una pieza o ya no se consigue? Mandanos fotos de la pieza (o de lo que queda de ella) y sus medidas aproximadas. B3D la redibuja y la fabrica en el material adecuado: PETG, ASA, TPU o nylon según el uso.',
+    idea: 'Qué pieza es, de qué equipo o máquina, medidas aproximadas, si soporta calor, peso o movimiento…',
+  },
+};
+
+export function renderCustom(main, params = new URLSearchParams()) {
   const today = todayIso();
+  const preset = PRESETS[params.get('tipo')] || null;
   main.innerHTML = `
   <div class="wrap custom">
     <section class="custom__intro">
       <div>
         <p class="biz__kicker">Para empresas, pymes y eventos</p>
-        <h1>Diseño personalizado</h1>
-        <p class="lead">Contanos qué necesitás y sumá imágenes de referencia: un boceto, una foto de algo parecido o tu logo. B3D diseña la pieza y te asesora sobre material, terminación y cantidades.</p>
+        <h1>${preset ? esc(preset.title) : 'Diseño personalizado'}</h1>
+        <p class="lead">${preset ? esc(preset.lead) : 'Contanos qué necesitás y sumá imágenes de referencia: un boceto, una foto de algo parecido o tu logo. B3D diseña la pieza y te asesora sobre material, terminación y cantidades.'}</p>
       </div>
       <div class="custom__art">${CUSTOM_ART}</div>
     </section>
@@ -59,7 +70,7 @@ export function renderCustom(main) {
       <fieldset class="field" data-field="type">
         <legend>¿Qué tipo de producto? <span class="req">*</span></legend>
         <div class="chips-pick">
-          ${CUSTOM_TYPES.map((t) => `<label><input type="radio" name="type" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('')}
+          ${CUSTOM_TYPES.map((t) => `<label><input type="radio" name="type" value="${esc(t)}" ${preset?.type === t ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
         </div>
         <p class="error" id="cerr-type" aria-live="polite"></p>
       </fieldset>
@@ -77,7 +88,7 @@ export function renderCustom(main) {
       </div>
       <div class="field" data-field="idea">
         <label for="cu-idea">Contanos la idea <span class="req">*</span></label>
-        <textarea class="input" id="cu-idea" name="idea" rows="5" maxlength="1500" placeholder="Qué es, para qué evento, medidas aproximadas, colores, si lleva logo o texto…"></textarea>
+        <textarea class="input" id="cu-idea" name="idea" rows="5" maxlength="1500" placeholder="${preset ? esc(preset.idea) : 'Qué es, para qué evento, medidas aproximadas, colores, si lleva logo o texto…'}"></textarea>
         <p class="error" id="cerr-idea" aria-live="polite"></p>
       </div>
       <div class="field" data-field="images">

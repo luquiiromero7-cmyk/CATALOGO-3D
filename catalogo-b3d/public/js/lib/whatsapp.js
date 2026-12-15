@@ -78,7 +78,7 @@ export function genericWhatsappUrl() {
 }
 
 // ── Diseño personalizado (empresas y pymes) ─────────────────────────────────
-export const CUSTOM_TYPES = ['Trofeos y premios', 'Regalos empresariales', 'Eventos y merchandising', 'Souvenirs y llaveros con logo', 'Exhibidores y señalética', 'Otro'];
+export const CUSTOM_TYPES = ['Repuestos técnicos', 'Trofeos y premios', 'Regalos empresariales', 'Eventos y merchandising', 'Souvenirs y llaveros con logo', 'Exhibidores y señalética', 'Otro'];
 export const MAX_REF_IMAGES = 5;
 
 /** Valida el pedido de diseño personalizado. Devuelve { ok, errors, values }. */

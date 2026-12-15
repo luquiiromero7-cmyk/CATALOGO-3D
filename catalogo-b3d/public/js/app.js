@@ -107,7 +107,7 @@ async function route() {
     await renderCategories(main);
   } else if (section === 'personalizado') {
     showTopSearch(true);
-    renderCustom(main);
+    renderCustom(main, params);
   } else {
     lastListHash = '#/';
     showTopSearch(false);

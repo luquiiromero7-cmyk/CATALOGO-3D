@@ -53,6 +53,14 @@ for (const l of links) {
 assert.match(await m.locator('#custom-ok').innerText(), /no se envió/i);
 console.log('✔ WhatsApp se abre con el pedido y los enlaces a las 2 imágenes (que se pueden abrir)');
 
+await m.goto(BASE + '/');
+await m.waitForSelector('.hero__services');
+await m.locator('.hero__services a', { hasText: 'Repuestos técnicos' }).click();
+await m.waitForSelector('#custom-form');
+assert.equal(await m.locator('input[name=type]:checked').inputValue(), 'Repuestos técnicos');
+assert.match(await m.locator('.custom__intro').innerText(), /pieza/);
+console.log('✔ "Repuestos técnicos" del banner abre el pedido con ese tipo elegido');
+
 const d = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 await d.goto(BASE + '/');
 await d.waitForSelector('#feed .card');

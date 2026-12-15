@@ -7,7 +7,7 @@ const MARQUEE = ['Impresión 3D', 'Diseño industrial', 'Fabricación a medida',
 
 export async function renderHome(main) {
   main.innerHTML = `
-  <section class="hero hero--brand">
+  <section class="hero hero--brand" id="hero">
     <div class="wrap hero__grid">
       <div class="hero__badge" aria-hidden="true"><img src="assets/brand/logo-b3d.png" alt="" width="315" height="329"></div>
       <div class="hero__copy">
@@ -15,10 +15,10 @@ export async function renderHome(main) {
         <h1>Encontrá lo que estás buscando</h1>
         <p class="lead">Explorá miles de posibilidades para fabricar en 3D</p>
         ${searchFormHtml({ id: 'hero-search' })}
+        ${servicesHtml()}
       </div>
-      <div class="hero__show" id="hero-show" aria-hidden="true"></div>
+      <div class="hero__stage" id="hero-stage"></div>
     </div>
-    <div class="show-row" id="hero-row" aria-hidden="true"></div>
   </section>
   <div class="marquee" aria-hidden="true"><div class="marquee__track">${[0, 1].map(() => `<span>${MARQUEE.map((t) => `${t}<i>✦</i>`).join('')}</span>`).join('')}</div></div>
   <div class="wrap">
@@ -47,7 +47,7 @@ export async function renderHome(main) {
     + (items.length > feedItems.length ? `<p class="feed-more"><a class="btn btn--ghost" href="#/buscar">Ver los ${res.total} modelos</a></p>` : '');
   main.querySelector('#rails').innerHTML = railsHtml(items);
   main.querySelector('#home-cats').innerHTML = categoryTilesHtml(res.items);
-  fillShowcase(main, items);
+  fillStage(main, items);
   setupBanner(main);
   main.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('click', () => {
     const rail = b.closest('.rail-sec').querySelector('.rail');
@@ -109,27 +109,67 @@ function bizHtml() {
     </section>`;
 }
 
+const SERVICES = [
+  {
+    href: '#/personalizado?tipo=repuestos', title: 'Repuestos técnicos', text: 'Piezas que ya no se consiguen',
+    icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.6 1.6 0 0 0 2.3 2.3l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.1-.5-.5-2.1z"/>',
+  },
+  {
+    href: '#/personalizado', title: 'Diseño industrial', text: 'Del boceto a la pieza',
+    icon: '<path d="M4 20 15.5 8.5l-4-4L0 16v4zM13 7l4 4M17 3l4 4-2.5 2.5-4-4z" transform="translate(1.5 0)"/>',
+  },
+  {
+    href: '#/personalizado', title: 'Producción para empresas', text: 'Series, regalos y eventos',
+    icon: '<path d="M4 21V9l5 3V9l5 3V5h6v16zM8 17h2M13 17h2M17 9v3"/>',
+  },
+];
+
+/** Servicios destacados del banner (los repuestos técnicos primero). */
+function servicesHtml() {
+  return `<ul class="hero__services">${SERVICES.map((x) => `<li><a href="${x.href}">
+      <span class="hero__svc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${x.icon}</svg></span>
+      <span><b>${x.title}</b><small>${x.text}</small></span>
+    </a></li>`).join('')}</ul>`;
+}
+
+let stageTimer = null;
+
 /**
- * Vidriera del banner principal: fotos reales de piezas publicadas que se
- * desplazan solas (columnas en la computadora, una tira en el celular).
+ * Foto grande del banner: piezas reales publicadas que se suceden con un
+ * fundido suave y un acercamiento lento. Si no hay fotos, queda el logo grande.
  */
-function fillShowcase(main, items) {
-  const pics = items.filter((m) => !m.isDemo && m.images?.[0]).slice(0, 18);
-  if (pics.length < 4) return;
-  const card = (m, eager) => `<a class="show__pic" href="#/modelo/${encodeURIComponent(m.id)}" tabindex="-1"><img ${imgSrc(m.images[0], 600)} alt="${esc(m.title)}" ${eager ? '' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" data-fallback></a>`;
-  const fill = (list, n) => { const out = []; for (let i = 0; out.length < n; i += 1) out.push(list[i % list.length]); return out; };
-  const cols = [[], [], [], []];
-  pics.forEach((m, i) => cols[i % 4].push(m));
-  const colHtml = cols.map((c, k) => {
-    const list = fill(c.length ? c : pics, 4);
-    // La lista va dos veces para que el movimiento sea continuo.
-    return `<div class="show__col show__col--${k}"><div class="show__track">${[...list, ...list].map((m, i) => card(m, i < 3)).join('')}</div></div>`;
-  }).join('');
-  const show = main.querySelector('#hero-show');
-  const row = main.querySelector('#hero-row');
-  if (!show || !row) return;
-  show.innerHTML = `<div class="show__cols">${colHtml}</div>`;
-  const strip = fill(pics, Math.max(8, pics.length));
-  row.innerHTML = `<div class="show-row__track">${[...strip, ...strip].map((m, i) => card(m, i < 4)).join('')}</div>`;
-  main.querySelector('.hero--brand').classList.add('hero--show');
+function fillStage(main, items) {
+  clearInterval(stageTimer);
+  const pics = items.filter((m) => !m.isDemo && m.images?.[0]).slice(0, 6);
+  const stage = main.querySelector('#hero-stage');
+  if (!stage || !pics.length) return;
+  stage.innerHTML = `<div class="stage__frame">
+      ${pics.map((m, i) => `<a class="stage__slide ${i ? '' : 'is-on'}" href="#/modelo/${encodeURIComponent(m.id)}" ${i ? 'tabindex="-1" aria-hidden="true"' : ''}>
+        <img ${imgSrc(m.images[0], 1200)} alt="${esc(m.title)}" ${i ? 'loading="lazy"' : ''} decoding="async" referrerpolicy="no-referrer" data-fallback>
+        <span class="stage__cap"><small>Pieza del catálogo</small><b>${esc(m.title)}</b><i>Ver pieza →</i></span>
+      </a>`).join('')}
+    </div>
+    ${pics.length > 1 ? `<div class="stage__dots">${pics.map((_, i) => `<button type="button" aria-label="Ver pieza ${i + 1}" aria-current="${i === 0}" data-stage="${i}"></button>`).join('')}</div>` : ''}`;
+  main.querySelector('#hero').classList.add('hero--stage');
+  if (pics.length < 2) return;
+  const slides = [...stage.querySelectorAll('.stage__slide')];
+  const dots = [...stage.querySelectorAll('[data-stage]')];
+  let cur = 0;
+  const go = (n) => {
+    slides[cur].classList.remove('is-on'); slides[cur].setAttribute('tabindex', '-1'); slides[cur].setAttribute('aria-hidden', 'true');
+    cur = (n + slides.length) % slides.length;
+    slides[cur].classList.add('is-on'); slides[cur].removeAttribute('tabindex'); slides[cur].removeAttribute('aria-hidden');
+    dots.forEach((d, i) => d.setAttribute('aria-current', String(i === cur)));
+  };
+  const start = () => {
+    clearInterval(stageTimer);
+    stageTimer = setInterval(() => {
+      if (!document.body.contains(stage)) { clearInterval(stageTimer); return; } // se cambió de página
+      if (!document.hidden) go(cur + 1);
+    }, 5500);
+  };
+  dots.forEach((d) => d.addEventListener('click', () => { go(Number(d.dataset.stage)); start(); }));
+  stage.addEventListener('mouseenter', () => clearInterval(stageTimer));
+  stage.addEventListener('mouseleave', start);
+  start();
 }
