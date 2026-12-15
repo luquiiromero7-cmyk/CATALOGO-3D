@@ -59,3 +59,24 @@ test('adaptador Apify: llama al endpoint run-sync con el token en el encabezado 
   assert.equal(called.opts.headers.Authorization, 'Bearer secreto');
   assert.ok(!called.url.includes('secreto'));
 });
+
+test('imágenes de referencia: acepta solo imágenes reales y las devuelve', async () => {
+  const dir = await (await import('node:fs/promises')).mkdtemp((await import('node:path')).join((await import('node:os')).tmpdir(), 'b3d-ref-'));
+  process.env.B3D_DATA_DIR = dir;
+  const { default: refFn } = await import('../netlify/functions/ref-image.mjs');
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 2, 3]);
+  const r = await refFn(new Request('http://x/api/ref', { method: 'POST', body: jpg }));
+  assert.equal(r.status, 201);
+  const { id, url } = await r.json();
+  assert.match(id, /^[a-f0-9]{32}$/);
+  assert.equal(url, `http://x/api/ref?id=${id}`);
+  const g = await refFn(new Request(url));
+  assert.equal(g.headers.get('content-type'), 'image/jpeg');
+  assert.equal(g.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(new Uint8Array(await g.arrayBuffer()), jpg);
+  const html = await refFn(new Request('http://x/api/ref', { method: 'POST', body: '<html><script>alert(1)</script>' }));
+  assert.equal(html.status, 415);
+  assert.equal((await refFn(new Request('http://x/api/ref?id=../../etc/passwd'))).status, 404);
+  const big = await refFn(new Request('http://x/api/ref', { method: 'POST', body: new Uint8Array(3 * 1024 * 1024 + 1) }));
+  assert.equal(big.status, 413);
+});

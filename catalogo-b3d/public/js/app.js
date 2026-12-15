@@ -8,6 +8,7 @@ import { renderLink } from './views/link.js?v=__V__';
 import { openQuote, closeQuote, isQuoteOpen } from './views/quote.js?v=__V__';
 import { tabbarHtml, topnavHtml } from './views/components.js?v=__V__';
 import { renderCurate } from './views/curate.js?v=__V__';
+import { renderCustom } from './views/custom.js?v=__V__';
 import { FALLBACK_IMG } from './lib/dom.js?v=__V__';
 
 const main = $('#main');
@@ -104,6 +105,9 @@ async function route() {
   } else if (section === 'categorias') {
     showTopSearch(true);
     await renderCategories(main);
+  } else if (section === 'personalizado') {
+    showTopSearch(true);
+    renderCustom(main);
   } else {
     lastListHash = '#/';
     showTopSearch(false);
@@ -123,6 +127,7 @@ function markNav() {
   if (parts[0] === 'buscar') key = params.get('cat') ? `cat-${params.get('cat')}` : 'all';
   else if (parts[0] === 'enlace') key = 'enlace';
   else if (parts[0] === 'categorias') key = 'categorias';
+  else if (parts[0] === 'personalizado') key = 'personalizado';
   else if (parts[0] === 'modelo') key = '';
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === key));
 }

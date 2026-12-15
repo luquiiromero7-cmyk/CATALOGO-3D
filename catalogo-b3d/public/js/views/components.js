@@ -151,6 +151,7 @@ const NAV_ICONS = {
   home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>',
   cats: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3v3a5 5 0 0 1-4.6 5 5 5 0 0 1-2.4 1.8V18h3v3H8v-3h3v-2.2A5 5 0 0 1 8.6 14 5 5 0 0 1 4 9V6h3zm0 5H6v1a3 3 0 0 0 1.4 2.5A5 5 0 0 1 7 9zm10 0v1a5 5 0 0 1-.4 2.5A3 3 0 0 0 18 9V8z"/></svg>',
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0ZM8.5 18.4a3 3 0 0 1-4.2-4.2l3.2-3.2 1.4 1.4-3.2 3.2a1 1 0 0 0 1.4 1.4l3.2-3.2 1.4 1.4-3.2 3.2Zm7.9-5.4-1.4-1.4 3.2-3.2a1 1 0 0 0-1.4-1.4l-3.2 3.2-1.4-1.4 3.2-3.2a3 3 0 0 1 4.2 4.2L16.4 13Z"/></svg>',
 };
 
@@ -160,6 +161,8 @@ const NAV = [
   ['#/categorias', 'Categorías', 'cats', 'categorias'],
   ['#/enlace', 'Enlace', 'link', 'enlace'],
 ];
+// Solo en el encabezado de la computadora (en el celular está en el inicio).
+const NAV_DESKTOP = [...NAV, ['#/personalizado', 'Diseño a medida', 'star', 'personalizado']];
 
 /** Barra de navegación inferior para celulares. */
 export function tabbarHtml() {
@@ -169,21 +172,7 @@ export function tabbarHtml() {
 
 /** La misma navegación, en el encabezado de la computadora. */
 export function topnavHtml() {
-  return NAV.map(([href, label, icon, key]) => `<a class="topnav__link" href="${href}" data-nav="${key}">${NAV_ICONS[icon]}<span>${label === 'Enlace' ? 'Cotizar con enlace' : label}</span></a>`).join('');
-}
-
-/** Círculos de categorías (estilo historias), con foto real si hay. */
-export function storiesHtml(items = []) {
-  const thumbs = realThumbs(items);
-  return `<nav class="stories" aria-label="Categorías">
-    <div class="stories__track">
-      <a class="story story--all" href="#/buscar"><span class="story__ring"><span class="story__pic"><b>Todo</b></span></span><span class="story__name">Ver todo</span></a>
-      ${CATEGORIES.map((c, i) => {
-        const src = thumbs[c.id];
-        return `<a class="story" href="#/buscar?cat=${c.id}"><span class="story__ring"><span class="story__pic story__pic--t${i % 3}">${src ? `<img ${imgSrc(src, 240)} alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback>` : `<b>${esc(c.short.charAt(0))}</b>`}</span></span><span class="story__name">${esc(c.short)}</span></a>`;
-      }).join('')}
-    </div>
-  </nav>`;
+  return NAV_DESKTOP.map(([href, label, icon, key]) => `<a class="topnav__link" href="${href}" data-nav="${key}">${NAV_ICONS[icon]}<span>${label === 'Enlace' ? 'Cotizar con enlace' : label}</span></a>`).join('');
 }
 
 /** Filas deslizables por categoría (solo categorías con modelos). */

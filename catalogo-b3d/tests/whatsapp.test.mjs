@@ -59,3 +59,14 @@ test('validación: color "Otro" exige detalle y lo incluye', () => {
 });
 
 test('formatDate', () => assert.equal(formatDate('2027-03-09'), '09/03/2027'));
+
+test('pedido de diseño personalizado: validación y mensaje', async () => {
+  const { validateCustom, buildCustomMessage } = await import('../public/js/lib/whatsapp.js');
+  const bad = validateCustom({ name: '', type: 'X', quantity: '0', date: '2020-01-01', idea: 'corto' }, { today: '2026-12-15' });
+  assert.deepEqual(Object.keys(bad.errors).sort(), ['date', 'idea', 'name', 'quantity', 'type']);
+  const ok = validateCustom({ name: 'Metalúrgica Sur', type: 'Trofeos y premios', quantity: '25', date: '2027-01-20', idea: 'Trofeo con el logo para el torneo anual', images: ['https://b3d.ar/api/ref?id=1', 'javascript:alert(1)'] }, { today: '2026-12-15' });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.values.images, ['https://b3d.ar/api/ref?id=1']);
+  assert.equal(buildCustomMessage(ok.values), 'Hola B3D, quisiera solicitar un diseño personalizado.\n\nNOMBRE / EMPRESA: Metalúrgica Sur\n\nTIPO DE PRODUCTO: Trofeos y premios\n\nCANTIDAD: 25\n\nFECHA REQUERIDA: 20/01/2027\n\nIDEA: Trofeo con el logo para el torneo anual\n\nIMÁGENES DE REFERENCIA:\n1. https://b3d.ar/api/ref?id=1\n\nEspero su asesoramiento. Gracias.');
+  assert.match(buildCustomMessage({ ...ok.values, images: [] }), /IMÁGENES DE REFERENCIA: Sin imágenes/);
+});

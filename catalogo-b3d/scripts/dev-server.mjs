@@ -13,6 +13,7 @@ const routes = {
   '/api/search': () => import('../netlify/functions/search.mjs'),
   '/api/model': () => import('../netlify/functions/model.mjs'),
   '/api/curated': () => import('../netlify/functions/curated.mjs'),
+  '/api/ref': () => import('../netlify/functions/ref-image.mjs'),
   '/api/sync': () => import('../netlify/functions/sync-catalog.mjs'), // solo local, para probar la sincronización
 };
 

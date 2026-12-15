@@ -77,3 +77,50 @@ export function buildWhatsappUrl(message, number = WHATSAPP_NUMBER) {
 export function genericWhatsappUrl() {
   return buildWhatsappUrl('Hola B3D, quisiera hacer una consulta sobre un producto del catálogo.');
 }
+
+// ── Diseño personalizado (empresas y pymes) ─────────────────────────────────
+export const CUSTOM_TYPES = ['Trofeos y premios', 'Regalos empresariales', 'Eventos y merchandising', 'Souvenirs y llaveros con logo', 'Exhibidores y señalética', 'Otro'];
+export const MAX_REF_IMAGES = 5;
+
+/** Valida el pedido de diseño personalizado. Devuelve { ok, errors, values }. */
+export function validateCustom(input, { today = todayIso() } = {}) {
+  const errors = {};
+  const name = String(input.name || '').trim().slice(0, 120);
+  if (!name) errors.name = 'Contanos tu nombre o el de tu empresa.';
+  const type = String(input.type || '').trim();
+  if (!CUSTOM_TYPES.includes(type)) errors.type = 'Elegí qué tipo de producto necesitás.';
+  const qtyText = String(input.quantity ?? '').trim();
+  const quantity = Number(qtyText);
+  if (!qtyText) errors.quantity = 'Indicá una cantidad aproximada.';
+  else if (!/^\d+$/.test(qtyText) || quantity < 1) errors.quantity = 'Ingresá un número entero mayor a 0.';
+  else if (quantity > 1000000) errors.quantity = 'La cantidad es demasiado alta. Escribinos y lo vemos juntos.';
+  const date = String(input.date || '').trim();
+  if (!date) errors.date = 'Elegí la fecha en que lo necesitás.';
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = 'La fecha no es válida.';
+  else if (date < today) errors.date = 'La fecha no puede ser anterior a hoy.';
+  const idea = String(input.idea || '').trim().slice(0, 1500);
+  if (idea.length < 10) errors.idea = 'Contanos un poco más de la idea (qué es, medidas, colores, logo…).';
+  const images = (Array.isArray(input.images) ? input.images : []).filter((u) => /^https?:\/\/\S+$/.test(String(u))).slice(0, MAX_REF_IMAGES);
+  return { ok: Object.keys(errors).length === 0, errors, values: { name, type, quantity, date, idea, images } };
+}
+
+/** Texto del mensaje del pedido de diseño personalizado. */
+export function buildCustomMessage({ name, type, quantity, date, idea, images = [] }) {
+  return [
+    'Hola B3D, quisiera solicitar un diseño personalizado.',
+    '',
+    `NOMBRE / EMPRESA: ${name}`,
+    '',
+    `TIPO DE PRODUCTO: ${type}`,
+    '',
+    `CANTIDAD: ${quantity}`,
+    '',
+    `FECHA REQUERIDA: ${formatDate(date)}`,
+    '',
+    `IDEA: ${idea}`,
+    '',
+    images.length ? `IMÁGENES DE REFERENCIA:\n${images.map((u, i) => `${i + 1}. ${u}`).join('\n')}` : 'IMÁGENES DE REFERENCIA: Sin imágenes',
+    '',
+    'Espero su asesoramiento. Gracias.',
+  ].join('\n');
+}

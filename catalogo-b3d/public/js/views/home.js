@@ -1,5 +1,6 @@
 import { search } from '../lib/catalog-client.js?v=__V__';
-import { gridHtml, demoNotice, categoryTilesHtml, searchFormHtml, bannerHtml, setupBanner, storiesHtml, railsHtml } from './components.js?v=__V__';
+import { CUSTOM_ART } from './custom.js?v=__V__';
+import { gridHtml, demoNotice, categoryTilesHtml, searchFormHtml, bannerHtml, setupBanner, railsHtml } from './components.js?v=__V__';
 
 const MARQUEE = ['Impresión 3D', 'Diseño industrial', 'Fabricación a medida', 'Repuestos', 'Regalos empresariales', 'Rosario'];
 
@@ -19,7 +20,7 @@ export async function renderHome(main) {
   <div class="marquee" aria-hidden="true"><div class="marquee__track">${[0, 1].map(() => `<span>${MARQUEE.map((t) => `${t}<i>✦</i>`).join('')}</span>`).join('')}</div></div>
   <div class="wrap">
     ${howHtml()}
-    <div id="home-stories">${storiesHtml([])}</div>
+    ${bizHtml()}
     <div class="section__head section__head--feed"><h2 class="section__title">Novedades</h2><a class="section__link" href="#/buscar">Ver todo ›</a></div>
     <div id="feed"><p class="loading">Cargando…</p></div>
     <div id="rails"></div>
@@ -40,7 +41,6 @@ export async function renderHome(main) {
   main.querySelector('#feed').innerHTML = (res.hasDemo ?? res.isDemo ? demoNotice() : '') + gridHtml(feedItems, { lead: bannerHtml(items) })
     + (items.length > feedItems.length ? `<p class="feed-more"><a class="btn btn--ghost" href="#/buscar">Ver los ${res.total} modelos</a></p>` : '');
   main.querySelector('#rails').innerHTML = railsHtml(items);
-  main.querySelector('#home-stories').innerHTML = storiesHtml(res.items);
   main.querySelector('#home-cats').innerHTML = categoryTilesHtml(res.items);
   setupBanner(main);
   main.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('click', () => {
@@ -84,5 +84,21 @@ function howHtml() {
           <span class="how__text">${h.text}</span>
         </li>`).join('')}
       </ol>
+    </section>`;
+}
+
+const BIZ = ['Trofeos y premios', 'Regalos empresariales', 'Eventos y merchandising', 'Souvenirs con tu logo'];
+
+/** Apartado para empresas y pymes: pedido de diseño personalizado. */
+function bizHtml() {
+  return `<section class="biz" aria-labelledby="biz-title">
+      <div class="biz__copy">
+        <p class="biz__kicker">Para empresas y pymes</p>
+        <h2 id="biz-title">Diseñamos tu producto a medida</h2>
+        <p>Trofeos, regalos empresariales, souvenirs para eventos y piezas con tu logo. Contanos la idea, sumá imágenes de referencia y te asesoramos.</p>
+        <ul class="biz__list">${BIZ.map((t) => `<li>${t}</li>`).join('')}</ul>
+        <a class="btn btn--primary biz__cta" href="#/personalizado">Solicitar diseño personalizado</a>
+      </div>
+      <div class="biz__art">${CUSTOM_ART}</div>
     </section>`;
 }
