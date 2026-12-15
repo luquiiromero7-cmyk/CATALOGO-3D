@@ -104,23 +104,22 @@ export function validateCustom(input, { today = todayIso() } = {}) {
   return { ok: Object.keys(errors).length === 0, errors, values: { name, type, quantity, date, idea, images } };
 }
 
-/** Texto del mensaje del pedido de diseño personalizado. */
+/** Texto del mensaje del pedido de diseño personalizado (con negritas de WhatsApp y emojis). */
 export function buildCustomMessage({ name, type, quantity, date, idea, images = [] }) {
-  return [
-    'Hola B3D, quisiera solicitar un diseño personalizado.',
+  const lines = [
+    '¡Hola B3D! 👋 Quiero pedir un *diseño personalizado*.',
     '',
-    `NOMBRE / EMPRESA: ${name}`,
+    `🏢 *Empresa:* ${name}`,
+    `🎯 *Producto:* ${type}`,
+    `📦 *Cantidad:* ${quantity}`,
+    `📅 *Para el:* ${formatDate(date)}`,
     '',
-    `TIPO DE PRODUCTO: ${type}`,
+    '💡 *La idea:*',
+    idea,
     '',
-    `CANTIDAD: ${quantity}`,
-    '',
-    `FECHA REQUERIDA: ${formatDate(date)}`,
-    '',
-    `IDEA: ${idea}`,
-    '',
-    images.length ? `IMÁGENES DE REFERENCIA:\n${images.map((u, i) => `${i + 1}. ${u}`).join('\n')}` : 'IMÁGENES DE REFERENCIA: Sin imágenes',
-    '',
-    'Espero su asesoramiento. Gracias.',
-  ].join('\n');
+  ];
+  if (images.length) lines.push('📎 *Imágenes de referencia:*', ...images.map((u, i) => `${i + 1}. ${u}`), '');
+  else lines.push('📎 Sin imágenes de referencia', '');
+  lines.push('¡Gracias! Espero su asesoramiento 🙌');
+  return lines.join('\n');
 }

@@ -42,7 +42,7 @@ console.log('✔ Sube 2 imágenes (achicadas en el navegador) y rechaza archivos
 await m.click('#cu-submit');
 await m.waitForSelector('#custom-ok');
 const text = new URL((await m.evaluate(() => window.__opened))[0]).searchParams.get('text');
-assert.match(text, /^Hola B3D, quisiera solicitar un diseño personalizado\.\n\nNOMBRE \/ EMPRESA: Club Atlético Ejemplo\n\nTIPO DE PRODUCTO: Trofeos y premios\n\nCANTIDAD: 30\n\nFECHA REQUERIDA: 01\/03\/2027\n\nIDEA: Trofeos/);
+assert.match(text, /^¡Hola B3D! 👋 Quiero pedir un \*diseño personalizado\*\.\n\n🏢 \*Empresa:\* Club Atlético Ejemplo\n🎯 \*Producto:\* Trofeos y premios\n📦 \*Cantidad:\* 30\n📅 \*Para el:\* 01\/03\/2027\n\n💡 \*La idea:\*\nTrofeos/u);
 const links = [...text.matchAll(/\d\. (http\S+)/g)].map((x) => x[1]);
 assert.equal(links.length, 2);
 for (const l of links) {

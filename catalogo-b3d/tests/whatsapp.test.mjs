@@ -67,6 +67,6 @@ test('pedido de diseño personalizado: validación y mensaje', async () => {
   const ok = validateCustom({ name: 'Metalúrgica Sur', type: 'Trofeos y premios', quantity: '25', date: '2027-01-20', idea: 'Trofeo con el logo para el torneo anual', images: ['https://b3d.ar/api/ref?id=1', 'javascript:alert(1)'] }, { today: '2026-12-15' });
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.values.images, ['https://b3d.ar/api/ref?id=1']);
-  assert.equal(buildCustomMessage(ok.values), 'Hola B3D, quisiera solicitar un diseño personalizado.\n\nNOMBRE / EMPRESA: Metalúrgica Sur\n\nTIPO DE PRODUCTO: Trofeos y premios\n\nCANTIDAD: 25\n\nFECHA REQUERIDA: 20/01/2027\n\nIDEA: Trofeo con el logo para el torneo anual\n\nIMÁGENES DE REFERENCIA:\n1. https://b3d.ar/api/ref?id=1\n\nEspero su asesoramiento. Gracias.');
-  assert.match(buildCustomMessage({ ...ok.values, images: [] }), /IMÁGENES DE REFERENCIA: Sin imágenes/);
+  assert.equal(buildCustomMessage(ok.values), '¡Hola B3D! 👋 Quiero pedir un *diseño personalizado*.\n\n🏢 *Empresa:* Metalúrgica Sur\n🎯 *Producto:* Trofeos y premios\n📦 *Cantidad:* 25\n📅 *Para el:* 20/01/2027\n\n💡 *La idea:*\nTrofeo con el logo para el torneo anual\n\n📎 *Imágenes de referencia:*\n1. https://b3d.ar/api/ref?id=1\n\n¡Gracias! Espero su asesoramiento 🙌');
+  assert.match(buildCustomMessage({ ...ok.values, images: [] }), /\n📎 Sin imágenes de referencia\n/);
 });
