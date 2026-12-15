@@ -7,20 +7,21 @@ const URL_MW = 'https://makerworld.com/es/models/123456-soporte-celular#profileI
 test('el mensaje incluye producto, cantidad, color, fecha, enlace y comentario con el formato pedido', () => {
   const msg = buildQuoteMessage({ product: 'Soporte de celular', quantity: 25, color: 'Rojo', date: '2027-01-15', makerworldUrl: URL_MW, comment: 'Con logo' });
   assert.equal(msg, [
-    'Hola B3D, quisiera solicitar una cotización.', '',
-    'PRODUCTO: Soporte de celular', '',
-    'CANTIDAD: 25', '',
-    'COLOR: Rojo', '',
-    'FECHA REQUERIDA: 15/01/2027', '',
-    `MODELO ORIGINAL: ${URL_MW}`, '',
-    'COMENTARIOS: Con logo', '',
-    'Espero su asesoramiento. Gracias.',
+    '¡Hola B3D! 👋 Quiero pedir una *cotización*.', '',
+    '🛍️ *Producto:* Soporte de celular',
+    '📦 *Cantidad:* 25',
+    '🎨 *Color:* Rojo',
+    '📅 *Para el:* 15/01/2027', '',
+    '🔗 *Modelo original:*',
+    URL_MW, '',
+    '💬 *Comentarios:* Con logo', '',
+    '¡Gracias! Espero su asesoramiento 🙌',
   ].join('\n'));
 });
 
 test('sin comentario se indica "Sin comentarios"', () => {
   const msg = buildQuoteMessage({ product: 'X', quantity: 1, color: 'Negro', date: '2027-01-01', makerworldUrl: URL_MW, comment: '  ' });
-  assert.match(msg, /COMENTARIOS: Sin comentarios/);
+  assert.match(msg, /\n💬 Sin comentarios\n/);
 });
 
 test('el enlace wa.me usa el número comercial y codifica el texto completo (incluido el enlace exacto)', () => {
@@ -30,7 +31,7 @@ test('el enlace wa.me usa el número comercial y codifica el texto completo (inc
   assert.equal(WHATSAPP_NUMBER, '5493415457809');
   const decoded = new URL(url).searchParams.get('text');
   assert.equal(decoded, msg);
-  assert.ok(decoded.includes(`MODELO ORIGINAL: ${URL_MW}`));
+  assert.ok(decoded.includes(`🔗 *Modelo original:*\n${URL_MW}\n`));
   assert.ok(!url.includes(' ') && !url.includes('\n') && !url.includes('&p'));
 });
 

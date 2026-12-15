@@ -48,25 +48,24 @@ export function validateQuote(input, { today = todayIso() } = {}) {
   return { ok: Object.keys(errors).length === 0, errors, values: { quantity, color, date, comment } };
 }
 
-/** Texto exacto del mensaje. */
+/** Texto del mensaje de cotización (con negritas de WhatsApp y emojis). */
 export function buildQuoteMessage({ product, quantity, color, date, makerworldUrl, comment }) {
   const link = makerworldUrl || DEMO_LINK_TEXT;
+  const note = comment && comment.trim() ? comment.trim() : '';
   return [
-    'Hola B3D, quisiera solicitar una cotización.',
+    '¡Hola B3D! 👋 Quiero pedir una *cotización*.',
     '',
-    `PRODUCTO: ${product}`,
+    `🛍️ *Producto:* ${product}`,
+    `📦 *Cantidad:* ${quantity}`,
+    `🎨 *Color:* ${color}`,
+    `📅 *Para el:* ${formatDate(date)}`,
     '',
-    `CANTIDAD: ${quantity}`,
+    '🔗 *Modelo original:*',
+    link,
     '',
-    `COLOR: ${color}`,
+    note ? `💬 *Comentarios:* ${note}` : '💬 Sin comentarios',
     '',
-    `FECHA REQUERIDA: ${formatDate(date)}`,
-    '',
-    `MODELO ORIGINAL: ${link}`,
-    '',
-    `COMENTARIOS: ${comment && comment.trim() ? comment.trim() : 'Sin comentarios'}`,
-    '',
-    'Espero su asesoramiento. Gracias.',
+    '¡Gracias! Espero su asesoramiento 🙌',
   ].join('\n');
 }
 
