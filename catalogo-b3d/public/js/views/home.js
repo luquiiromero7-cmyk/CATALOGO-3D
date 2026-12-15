@@ -1,5 +1,6 @@
 import { search } from '../lib/catalog-client.js?v=__V__';
 import { CUSTOM_ART } from './custom.js?v=__V__';
+import { esc, imgSrc } from '../lib/dom.js?v=__V__';
 import { gridHtml, demoNotice, categoryTilesHtml, searchFormHtml, bannerHtml, setupBanner, railsHtml } from './components.js?v=__V__';
 
 const MARQUEE = ['Impresión 3D', 'Diseño industrial', 'Fabricación a medida', 'Repuestos', 'Regalos empresariales', 'Rosario'];
@@ -15,7 +16,9 @@ export async function renderHome(main) {
         <p class="lead">Explorá miles de posibilidades para fabricar en 3D</p>
         ${searchFormHtml({ id: 'hero-search' })}
       </div>
+      <div class="hero__show" id="hero-show" aria-hidden="true"></div>
     </div>
+    <div class="show-row" id="hero-row" aria-hidden="true"></div>
   </section>
   <div class="marquee" aria-hidden="true"><div class="marquee__track">${[0, 1].map(() => `<span>${MARQUEE.map((t) => `${t}<i>✦</i>`).join('')}</span>`).join('')}</div></div>
   <div class="wrap">
@@ -37,11 +40,14 @@ export async function renderHome(main) {
   const feat = res.items.filter((m) => m.featured);
   const rest = res.items.filter((m) => !m.featured);
   const items = feat.length ? [...feat, ...rest] : res.items;
-  const feedItems = items.slice(0, 10);
-  main.querySelector('#feed').innerHTML = (res.hasDemo ?? res.isDemo ? demoNotice() : '') + gridHtml(feedItems, { lead: bannerHtml(items) })
+  // 13 novedades + el cartel (que ocupa 2 lugares): según las columnas de la pantalla
+  // se muestran 10 o 13 para que las filas queden completas (ver .grid--feed en el CSS).
+  const feedItems = items.slice(0, 13);
+  main.querySelector('#feed').innerHTML = (res.hasDemo ?? res.isDemo ? demoNotice() : '') + gridHtml(feedItems, { lead: bannerHtml(items) }).replace('<div class="grid">', '<div class="grid grid--feed">')
     + (items.length > feedItems.length ? `<p class="feed-more"><a class="btn btn--ghost" href="#/buscar">Ver los ${res.total} modelos</a></p>` : '');
   main.querySelector('#rails').innerHTML = railsHtml(items);
   main.querySelector('#home-cats').innerHTML = categoryTilesHtml(res.items);
+  fillShowcase(main, items);
   setupBanner(main);
   main.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('click', () => {
     const rail = b.closest('.rail-sec').querySelector('.rail');
@@ -101,4 +107,29 @@ function bizHtml() {
       </div>
       <div class="biz__art">${CUSTOM_ART}</div>
     </section>`;
+}
+
+/**
+ * Vidriera del banner principal: fotos reales de piezas publicadas que se
+ * desplazan solas (columnas en la computadora, una tira en el celular).
+ */
+function fillShowcase(main, items) {
+  const pics = items.filter((m) => !m.isDemo && m.images?.[0]).slice(0, 18);
+  if (pics.length < 4) return;
+  const card = (m, eager) => `<a class="show__pic" href="#/modelo/${encodeURIComponent(m.id)}" tabindex="-1"><img ${imgSrc(m.images[0], 600)} alt="${esc(m.title)}" ${eager ? '' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" data-fallback></a>`;
+  const fill = (list, n) => { const out = []; for (let i = 0; out.length < n; i += 1) out.push(list[i % list.length]); return out; };
+  const cols = [[], [], [], []];
+  pics.forEach((m, i) => cols[i % 4].push(m));
+  const colHtml = cols.map((c, k) => {
+    const list = fill(c.length ? c : pics, 4);
+    // La lista va dos veces para que el movimiento sea continuo.
+    return `<div class="show__col show__col--${k}"><div class="show__track">${[...list, ...list].map((m, i) => card(m, i < 3)).join('')}</div></div>`;
+  }).join('');
+  const show = main.querySelector('#hero-show');
+  const row = main.querySelector('#hero-row');
+  if (!show || !row) return;
+  show.innerHTML = `<div class="show__cols">${colHtml}</div>`;
+  const strip = fill(pics, Math.max(8, pics.length));
+  row.innerHTML = `<div class="show-row__track">${[...strip, ...strip].map((m, i) => card(m, i < 4)).join('')}</div>`;
+  main.querySelector('.hero--brand').classList.add('hero--show');
 }
