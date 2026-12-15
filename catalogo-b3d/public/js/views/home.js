@@ -1,6 +1,7 @@
 import { search } from '../lib/catalog-client.js?v=__V__';
 import { CUSTOM_ART } from './custom.js?v=__V__';
 import { esc, imgSrc } from '../lib/dom.js?v=__V__';
+import { setupScrollFx } from '../lib/scrollfx.js?v=__V__';
 import { gridHtml, demoNotice, categoryTilesHtml, searchFormHtml, bannerHtml, setupBanner, railsHtml } from './components.js?v=__V__';
 
 const MARQUEE = ['Impresión 3D', 'Diseño industrial', 'Fabricación a medida', 'Repuestos', 'Regalos empresariales', 'Rosario'];
@@ -8,27 +9,28 @@ const MARQUEE = ['Impresión 3D', 'Diseño industrial', 'Fabricación a medida',
 export async function renderHome(main) {
   main.innerHTML = `
   <section class="hero hero--brand" id="hero">
+    <div class="hero__word" aria-hidden="true" data-parallax="0.35"><img src="assets/brand/b3d-letras-blanco.png" alt="" width="592" height="185"></div>
     <div class="wrap hero__grid">
-      <div class="hero__badge" aria-hidden="true"><img src="assets/brand/logo-b3d.png" alt="" width="315" height="329"></div>
-      <div class="hero__copy">
+      <div class="hero__badge" aria-hidden="true"><img src="assets/brand/logo-b3d-negativo.png" alt="" width="592" height="619"></div>
+      <div class="hero__copy" data-parallax="0.22">
         <p class="hero__kicker">Casa B3D · Rosario</p>
         <h1>Encontrá lo que estás buscando</h1>
         <p class="lead">Explorá miles de posibilidades para fabricar en 3D</p>
         ${searchFormHtml({ id: 'hero-search' })}
         ${servicesHtml()}
       </div>
-      <div class="hero__stage" id="hero-stage"></div>
+      <div class="hero__stage" id="hero-stage" data-parallax="0.1"></div>
     </div>
   </section>
-  <div class="marquee" aria-hidden="true"><div class="marquee__track">${[0, 1].map(() => `<span>${MARQUEE.map((t) => `${t}<i>✦</i>`).join('')}</span>`).join('')}</div></div>
+  <div class="marquee" aria-hidden="true"><div class="marquee__shift" data-scroll-shift><div class="marquee__track">${[0, 1, 2].map(() => `<span>${MARQUEE.map((t) => `${t}<i>✦</i>`).join('')}</span>`).join('')}</div></div></div>
   <div class="wrap">
     ${howHtml()}
     ${bizHtml()}
-    <div class="section__head section__head--feed"><h2 class="section__title">Novedades</h2><a class="section__link" href="#/buscar">Ver todo ›</a></div>
+    <div class="section__head section__head--feed" data-reveal><h2 class="section__title">Novedades</h2><a class="section__link" href="#/buscar">Ver todo ›</a></div>
     <div id="feed"><p class="loading">Cargando…</p></div>
     <div id="rails"></div>
 
-    <section class="section" aria-labelledby="cats-title">
+    <section class="section" aria-labelledby="cats-title" data-reveal>
       <div class="section__head"><h2 class="section__title" id="cats-title">Explorá por categoría</h2><a class="section__link" href="#/categorias">Ver todas</a></div>
       <div id="home-cats">${categoryTilesHtml([])}</div>
     </section>
@@ -49,6 +51,7 @@ export async function renderHome(main) {
   main.querySelector('#home-cats').innerHTML = categoryTilesHtml(res.items);
   fillStage(main, items);
   setupBanner(main);
+  setupScrollFx();
   main.querySelectorAll('[data-rail]').forEach((b) => b.addEventListener('click', () => {
     const rail = b.closest('.rail-sec').querySelector('.rail');
     rail.scrollBy({ left: Number(b.dataset.rail) * rail.clientWidth * 0.9, behavior: 'smooth' });
@@ -84,7 +87,7 @@ function howHtml() {
   return `<section class="how" aria-labelledby="how-title">
       <h2 class="sr-only" id="how-title">Cómo funciona</h2>
       <ol class="how__list">
-        ${HOW.map((h, i) => `<li class="how__step" style="--i:${i}">
+        ${HOW.map((h, i) => `<li class="how__step" style="--i:${i};--d:${i * 120}ms" data-reveal>
           <span class="how__art" aria-hidden="true"><svg viewBox="0 0 64 64">${h.art}</svg><b>${i + 1}</b></span>
           <strong class="how__title">${h.title}</strong>
           <span class="how__text">${h.text}</span>
@@ -97,7 +100,7 @@ const BIZ = ['Trofeos y premios', 'Regalos empresariales', 'Eventos y merchandis
 
 /** Apartado para empresas y pymes: pedido de diseño personalizado. */
 function bizHtml() {
-  return `<section class="biz" aria-labelledby="biz-title">
+  return `<section class="biz" aria-labelledby="biz-title" data-reveal="zoom">
       <div class="biz__copy">
         <p class="biz__kicker">Para empresas y pymes</p>
         <h2 id="biz-title">Diseñamos tu producto a medida</h2>

@@ -10,6 +10,7 @@ import { tabbarHtml, topnavHtml } from './views/components.js?v=__V__';
 import { renderCurate } from './views/curate.js?v=__V__';
 import { renderCustom } from './views/custom.js?v=__V__';
 import { FALLBACK_IMG } from './lib/dom.js?v=__V__';
+import { setupScrollFx } from './lib/scrollfx.js?v=__V__';
 
 const main = $('#main');
 const topsearch = $('#topsearch');
@@ -77,6 +78,7 @@ async function route() {
       const model = await renderProduct(main, decodeURIComponent(id));
       current.model = model;
       if (!action) window.scrollTo(0, 0);
+      setupScrollFx();
     } else {
       document.body.classList.add('has-cta');
     }
@@ -114,6 +116,7 @@ async function route() {
     await renderHome(main);
   }
   window.scrollTo(0, 0);
+  setupScrollFx();
 }
 
 function showTopSearch(show) {

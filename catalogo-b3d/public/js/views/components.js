@@ -180,7 +180,7 @@ export function railsHtml(items = [], { min = 2, max = 4 } = {}) {
   const by = {};
   for (const m of items) (by[m.category] ||= []).push(m);
   const rows = CATEGORIES.filter((c) => (by[c.id] || []).length >= min).slice(0, max);
-  return rows.map((c) => `<section class="section rail-sec" aria-label="${esc(c.name)}">
+  return rows.map((c) => `<section class="section rail-sec" aria-label="${esc(c.name)}" data-reveal>
       <div class="section__head"><h2 class="section__title">${esc(c.name)}</h2>${by[c.id].length > 4 ? `<span class="rail__btns"><button type="button" data-rail="-1" aria-label="Anteriores">‹</button><button type="button" data-rail="1" aria-label="Siguientes">›</button></span>` : ''}<a class="section__link" href="#/buscar?cat=${c.id}">Ver todo ›</a></div>
       <div class="rail">${by[c.id].slice(0, 12).map(cardHtml).join('')}</div>
     </section>`).join('');
