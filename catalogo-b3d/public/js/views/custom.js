@@ -47,6 +47,33 @@ const PRESETS = {
   },
 };
 
+/** Columna de la derecha: un ejemplo de productos con marca (o consejos, si es un repuesto). */
+function asideHtml(preset) {
+  if (preset?.type === 'Repuestos técnicos') {
+    return `<aside class="custom__aside" aria-labelledby="aside-title">
+      <div class="cbox custom__tips">
+        <h2 id="aside-title">Qué fotos nos ayudan</h2>
+        <ol>
+          <li><b>La pieza entera</b>, o todas las partes si está rota.</li>
+          <li><b>Con una regla o un calibre</b> al lado, para tomar medidas.</li>
+          <li><b>Dónde va montada</b>: el equipo, la máquina o el mueble.</li>
+          <li><b>Una foto de la etiqueta</b> con la marca y el modelo del equipo, si la tiene.</li>
+        </ol>
+        <p>Con eso B3D la redibuja y elige el material según el uso: calor, peso, roce o intemperie.</p>
+      </div>
+    </aside>`;
+  }
+  return `<aside class="custom__aside" aria-labelledby="aside-title">
+      <figure class="custom__figure">
+        <img src="assets/ilustraciones/productos-con-marca.svg" alt="Ejemplo ilustrativo de productos personalizados con el logo de una empresa: trofeo, portalápices, soporte de celular, posavasos y llaveros" width="560" height="600">
+        <figcaption>
+          <h2 id="aside-title">Así pueden quedar tus productos</h2>
+          <p>Trofeos, llaveros, posavasos, portalápices, soportes y exhibidores con el logo y los colores de tu marca. Imagen ilustrativa.</p>
+        </figcaption>
+      </figure>
+    </aside>`;
+}
+
 export function renderCustom(main, params = new URLSearchParams()) {
   const today = todayIso();
   const preset = PRESETS[params.get('tipo')] || null;
@@ -54,13 +81,14 @@ export function renderCustom(main, params = new URLSearchParams()) {
   <div class="wrap custom">
     <section class="custom__intro">
       <div>
-        <p class="biz__kicker">Para empresas, pymes y eventos</p>
+        <p class="biz__kicker">${preset ? 'Para empresas y particulares' : 'Para empresas, pymes y eventos'}</p>
         <h1>${preset ? esc(preset.title) : 'Diseño personalizado'}</h1>
         <p class="lead">${preset ? esc(preset.lead) : 'Contanos qué necesitás y sumá imágenes de referencia: un boceto, una foto de algo parecido o tu logo. B3D diseña la pieza y te asesora sobre material, terminación y cantidades.'}</p>
       </div>
-      <div class="custom__art">${CUSTOM_ART}</div>
     </section>
 
+    <div class="custom__layout">
+    <div class="custom__main">
     <form id="custom-form" class="cbox custom__form" novalidate>
       <div class="field" data-field="name">
         <label for="cu-name">Nombre o empresa <span class="req">*</span></label>
@@ -107,6 +135,9 @@ export function renderCustom(main, params = new URLSearchParams()) {
       </div>
     </form>
     <div id="custom-done" hidden></div>
+    </div>
+    ${asideHtml(preset)}
+    </div>
   </div>`;
 
   const form = main.querySelector('#custom-form');

@@ -826,15 +826,16 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
 @keyframes bizfloat { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
 @media (prefers-reduced-motion: reduce) { .biz, .biz__art { animation: none; } }
 
-.custom { padding-top: 14px; padding-bottom: 40px; max-width: 760px; }
-.custom__intro { display: grid; gap: 10px; align-items: center; }
+.custom { padding-top: 14px; padding-bottom: 40px; }
+.custom__intro { display: grid; gap: 10px; align-items: center; margin-bottom: 16px; }
+.custom__intro .lead { max-width: 75ch; }
 .custom__intro h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.03em; }
 .custom__intro .biz__kicker { color: var(--red); }
 .custom__intro .lead { color: var(--text-2); margin: 0; font-size: 15.5px; line-height: 1.55; }
 .custom__art { display: none; color: var(--bordo); }
 .custom__art svg .f { fill: #FCEBEB; }
 .custom__art svg .w { fill: var(--red); stroke: var(--red); }
-@media (min-width: 760px) { .custom__intro { grid-template-columns: 1fr 200px; } .custom__art { display: block; } }
+
 .custom__row { display: grid; gap: 0 12px; grid-template-columns: 1fr 1fr; }
 .chips-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips-pick label { position: relative; }
@@ -919,3 +920,19 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
 }
 @media (min-width: 980px) { .hero--stage .hero__badge { right: 16px; } }
 @media (min-width: 1300px) { .hero--stage .hero__badge { right: 32px; } }
+
+/* Pedido a medida: formulario y ejemplo lado a lado en la computadora */
+.custom__layout { display: grid; gap: 18px; }
+.custom__main { min-width: 0; }
+.custom__figure { margin: 0; background: #fff; border: 1px solid var(--grey-2); border-radius: var(--radius); overflow: hidden; }
+.custom__figure img { display: block; width: 100%; height: auto; }
+.custom__figure figcaption { padding: 14px 18px 18px; }
+.custom__figure h2, .custom__tips h2 { margin: 0 0 6px; font-size: 18px; font-weight: 800; color: var(--bordo); letter-spacing: -.01em; }
+.custom__figure p, .custom__tips p { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.custom__tips { margin-top: 0; }
+.custom__tips ol { margin: 6px 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.45; }
+@media (min-width: 980px) {
+  .custom__layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .custom__layout .custom__form { margin-top: 0; }
+  .custom__aside { position: sticky; top: calc(var(--top-h) + 20px); }
+}

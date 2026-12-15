@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 600" role="img" aria-labelledby="t">
+  <title id="t">Ejemplo ilustrativo: trofeo, llaveros, posavasos, portalápices y soporte de celular con el logo de una empresa</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6F6"/><stop offset="1" stop-color="#F6E3E3"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0393C"/><stop offset="1" stop-color="#C8151A"/></linearGradient>
+    <linearGradient id="bordo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A1414"/><stop offset="1" stop-color="#4A0A0A"/></linearGradient>
+    <linearGradient id="grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3D45"/><stop offset="1" stop-color="#17191E"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#630F0F" flood-opacity=".18"/></filter>
+    <symbol id="mark" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="4"/><path d="M12 26 20 12l8 14z" fill="currentColor"/></symbol>
+  </defs>
+  <rect width="560" height="600" rx="36" fill="url(#bg)"/>
+  <g fill="#E61A1D" opacity=".08"><circle cx="470" cy="90" r="120"/><circle cx="70" cy="540" r="90"/></g>
+  <ellipse cx="280" cy="520" rx="230" ry="26" fill="#630F0F" opacity=".08"/>
+
+  <!-- Trofeo -->
+  <g filter="url(#sh)">
+    <path d="M206 84h148v58c0 44-33 78-74 78s-74-34-74-78z" fill="url(#red)"/>
+    <path d="M206 98h-26c0 40 18 62 44 66M354 98h26c0 40-18 62-44 66" fill="none" stroke="#C8151A" stroke-width="12" stroke-linecap="round"/>
+    <path d="M226 92c0 40 6 70 22 92" stroke="#fff" stroke-opacity=".35" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <rect x="266" y="218" width="28" height="40" fill="#C8151A"/>
+    <path d="M232 258h96l12 40H220z" fill="url(#bordo)"/>
+    <rect x="206" y="296" width="148" height="34" rx="6" fill="#17191E"/>
+    <rect x="232" y="304" width="96" height="18" rx="3" fill="#D9B86C"/>
+    <text x="280" y="317.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#4A0A0A" letter-spacing="1.5">TU MARCA</text>
+    <use href="#mark" x="262" y="114" width="36" height="36" color="#fff"/>
+  </g>
+
+  <!-- Portalápices -->
+  <g filter="url(#sh)">
+    <path d="M390 250h22l-2-58M432 250l14-62M448 252l28-50" stroke="#17191E" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="410" cy="190" r="6" fill="#E61A1D"/><circle cx="446" cy="186" r="6" fill="#F5C518"/><circle cx="476" cy="200" r="6" fill="#2F6FDE"/>
+    <path d="M378 246h116l-10 150h-96z" fill="url(#grey)"/>
+    <ellipse cx="436" cy="246" rx="58" ry="12" fill="#3A3D45"/>
+    <ellipse cx="436" cy="246" rx="48" ry="8" fill="#0E0F12"/>
+    <use href="#mark" x="418" y="292" width="36" height="36" color="#fff"/>
+    <text x="436" y="352" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#fff" letter-spacing="1.5">TU LOGO</text>
+  </g>
+
+  <!-- Soporte de celular -->
+  <g filter="url(#sh)">
+    <path d="M62 392 112 250h22l-40 142z" fill="url(#bordo)"/>
+    <rect x="74" y="242" width="78" height="132" rx="12" transform="rotate(12 113 308)" fill="#17191E"/>
+    <rect x="82" y="252" width="62" height="110" rx="8" transform="rotate(12 113 308)" fill="#2B2E35"/>
+    <path d="M48 392h120v18H48z" fill="url(#red)"/>
+    <text x="108" y="405" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#fff" letter-spacing="1.5">TU MARCA</text>
+  </g>
+
+  <!-- Posavasos hexagonales -->
+  <g filter="url(#sh)">
+    <path d="M196 432l40-23 40 23v46l-40 23-40-23z" fill="url(#bordo)"/>
+    <path d="M196 426l40-23 40 23v46l-40 23-40-23z" fill="#fff"/>
+    <use href="#mark" x="218" y="431" width="36" height="36" color="#E61A1D"/>
+    <path d="M290 440l40-23 40 23v46l-40 23-40-23z" fill="#C8151A"/>
+    <path d="M290 434l40-23 40 23v46l-40 23-40-23z" fill="url(#red)"/>
+    <use href="#mark" x="312" y="439" width="36" height="36" color="#fff"/>
+  </g>
+
+  <!-- Llaveros -->
+  <g filter="url(#sh)">
+    <circle cx="398" cy="424" r="13" fill="none" stroke="#9AA0A6" stroke-width="5"/>
+    <rect x="370" y="434" width="96" height="44" rx="12" transform="rotate(-8 418 456)" fill="url(#red)"/>
+    <text x="418" y="462" transform="rotate(-8 418 456)" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="800" fill="#fff" letter-spacing="1">TU LOGO</text>
+    <circle cx="492" cy="448" r="12" fill="none" stroke="#9AA0A6" stroke-width="5"/>
+    <rect x="470" y="458" width="64" height="40" rx="12" transform="rotate(10 502 478)" fill="#17191E"/>
+    <use href="#mark" x="487" y="463" width="30" height="30" color="#fff" transform="rotate(10 502 478)"/>
+  </g>
+
+  <!-- Etiqueta -->
+  <g>
+    <rect x="40" y="36" width="190" height="38" rx="19" fill="#630F0F"/>
+    <text x="135" y="60" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#fff" letter-spacing="1.2">CON TU LOGO · B3D</text>
+  </g>
+</svg>
