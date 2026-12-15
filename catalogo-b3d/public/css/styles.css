@@ -995,3 +995,33 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
   .hero__services a { transition: background .2s, border-color .2s, transform .2s; }
 }
 @media (min-width: 1700px) { .hero--stage .hero__stage { max-width: 500px; } }
+
+/* ── Banner más bajo: que no ocupe toda la pantalla ───────────────────────── */
+.hero--brand { padding: 18px 0 22px; }
+.hero__badge, .hero--stage .hero__badge { width: 84px; margin-bottom: 6px; }
+.hero--stage .hero__stage { max-width: 340px; margin-top: 16px; }
+@media (min-width: 980px) {
+  .hero--brand { padding: 30px 0 34px; }
+  .hero--stage .hero__badge { width: 92px; margin: 0 0 10px; }
+  .hero--brand h1 { font-size: clamp(38px, 3.5vw, 52px); max-width: 22ch; margin-bottom: 6px; }
+  .hero--brand p.lead { font-size: 17px; }
+  .hero__services { margin-top: 20px; }
+  .hero__services a { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; }
+  .hero__svc-ico { width: 44px; height: 44px; }
+  .hero__services b { font-size: 16px; }
+  .hero__services small { font-size: 13px; }
+  .hero--stage .hero__stage { max-width: 380px; margin: 0; }
+}
+@media (min-width: 1700px) { .hero--stage .hero__stage { max-width: 440px; } }
+@media (max-width: 979px) {
+  .hero__badge, .hero--stage .hero__badge { width: 64px; margin-bottom: 4px; }
+  .hero--brand h1 { font-size: clamp(28px, 7.6vw, 38px); margin-bottom: 4px; }
+  .hero--brand p.lead { font-size: 15px; margin-bottom: 12px; }
+  .hero__kicker { margin-bottom: 4px; }
+  .hero__services { margin-top: 12px; gap: 6px; }
+  .hero__services a { padding: 9px 8px; gap: 6px; flex-direction: row; align-items: center; }
+  .hero__svc-ico { width: 28px; height: 28px; border-radius: 8px; }
+  .hero__svc-ico svg { width: 17px; height: 17px; }
+  .hero__services b { font-size: 12.5px; }
+  .hero--stage .hero__stage { max-width: 260px; }
+}
