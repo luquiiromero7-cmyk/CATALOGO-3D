@@ -11,6 +11,83 @@ import { esc } from '../lib/dom.js?v=__V__';
 import { CATEGORIES, categoryForText } from '../data/categories.js?v=__V__';
 import { parseMakerworldUrl, makerworldSearchUrl } from '../data/search.js?v=__V__';
 import { cardHtml } from './components.js?v=__V__';
+import { PERFIL, precioUnidad, resumenFicha, pesos, horasTxt } from '../lib/precio.js?v=__V__';
+import { leer3mf } from '../lib/tresmf.js?v=__V__';
+
+/** Editor de placas de la sección "Producción y precio". */
+function setupProduccion(main) {
+  let prod = { placas: [] };
+  const box = main.querySelector('#pf-plates');
+  const msg = main.querySelector('#pf-msg');
+  const n = (v) => Number(String(v).replace(',', '.')) || 0;
+  const estimate = () => {
+    const p = precioUnidad(prod);
+    const r = resumenFicha(prod);
+    main.querySelector('#pf-est').innerHTML = p == null
+      ? 'Sin placas cargadas: el producto se muestra como «A cotizar».'
+      : `Precio estimado: <b>${pesos(p)}</b> por unidad, IVA incluido · ${Math.round(r.gramos)} g y ${horasTxt(r.horas)} por unidad.`;
+  };
+  const draw = () => {
+    box.innerHTML = prod.placas.map((p, pi) => `<div class="prod-plate" data-pi="${pi}">
+      <div class="prod-plate__row">
+        <label>Placa<input class="input" data-k="nombre" value="${esc(p.nombre)}"></label>
+        <label>Horas<input class="input" data-k="horas" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(p.horas)}"></label>
+        <label>Rinde (u.)<input class="input" data-k="rinde" type="number" inputmode="numeric" min="1" value="${esc(p.rinde)}"></label>
+        <button type="button" class="prod-x" data-rm-plate="${pi}" aria-label="Quitar placa">✕</button>
+      </div>
+      ${p.objetos > 1 ? `<p class="hint">Esta placa tiene ${p.objetos} objetos: si son unidades completas, poné ${p.objetos} en «Rinde».</p>` : ''}
+      ${p.materiales.map((m, mi) => `<div class="prod-mat" data-mi="${mi}">
+        <input type="color" data-m="hex" value="${esc(m.hex || '#cccccc')}" aria-label="Color">
+        <label>Color<input class="input" data-m="color" value="${esc(m.color)}"></label>
+        <label>Gramos<input class="input" data-m="gramos" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(m.gramos)}"></label>
+        <button type="button" class="prod-x" data-rm-mat="${mi}" aria-label="Quitar color">✕</button>
+      </div>`).join('')}
+      <p><button type="button" class="btn btn--ghost" data-add-mat="${pi}">+ Color</button></p>
+    </div>`).join('');
+    estimate();
+  };
+  box.addEventListener('input', (e) => {
+    const plate = prod.placas[e.target.closest('[data-pi]')?.dataset.pi];
+    if (!plate) return;
+    const mat = plate.materiales[e.target.closest('[data-mi]')?.dataset.mi];
+    if (e.target.dataset.k) plate[e.target.dataset.k] = e.target.dataset.k === 'nombre' ? e.target.value : n(e.target.value);
+    if (mat && e.target.dataset.m) mat[e.target.dataset.m] = e.target.dataset.m === 'gramos' ? n(e.target.value) : e.target.value;
+    estimate();
+  });
+  box.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    const pi = t.closest('[data-pi]')?.dataset.pi;
+    if (t.dataset.rmPlate != null) prod.placas.splice(+t.dataset.rmPlate, 1);
+    else if (t.dataset.rmMat != null) prod.placas[pi].materiales.splice(+t.dataset.rmMat, 1);
+    else if (t.dataset.addMat != null) prod.placas[pi].materiales.push({ color: 'Color', hex: '#cccccc', gramos: 0 });
+    else return;
+    draw();
+  });
+  main.querySelector('#pf-add').addEventListener('click', () => {
+    prod.placas.push({ nombre: `Placa ${prod.placas.length + 1}`, horas: 0, rinde: 1, materiales: [{ color: 'Color', hex: '#cccccc', gramos: 0 }] });
+    draw();
+  });
+  main.querySelector('#pf-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    msg.textContent = 'Leyendo el 3MF…';
+    try {
+      const r = await leer3mf(file);
+      prod.placas = r.placas;
+      draw();
+      msg.textContent = r.avisos.length ? `Atención: ${r.avisos.join(' ')}` : `Listo: ${r.placas.length} placa${r.placas.length > 1 ? 's' : ''} cargada${r.placas.length > 1 ? 's' : ''}. Revisá «Rinde» si una placa saca varias unidades.`;
+    } catch (err) {
+      msg.textContent = err.message || 'No se pudo leer el archivo.';
+    }
+    e.target.value = '';
+  });
+  draw();
+  return {
+    get: () => prod,
+    set: (p) => { prod = p ? JSON.parse(JSON.stringify({ placas: [], ...p })) : { placas: [] }; msg.textContent = ''; draw(); },
+  };
+}
 
 const KEY_STORAGE = 'b3d:curator-key';
 // Última categoría elegida en "Carga rápida": la importación en lote la usa como sugerencia.
@@ -397,6 +474,17 @@ export async function renderCurate(main, params) {
           </div>
           <div class="specs-form__sw" id="cf-swatches" aria-hidden="true"></div>
         </fieldset>
+        <fieldset class="field prod-form" id="prod-form">
+          <legend>Producción y precio por unidad <span class="hint">(${PERFIL.material}, ${PERFIL.perimetros} perímetros, ${PERFIL.relleno} % de relleno)</span></legend>
+          <label class="prod-form__drop" for="pf-file">Elegí el 3MF laminado: se completan solas las placas, las horas y los gramos de cada color
+            <input type="file" id="pf-file" accept=".3mf"></label>
+          <p class="prod-warn" id="pf-msg" aria-live="polite"></p>
+          <div id="pf-plates"></div>
+          <p><button type="button" class="btn btn--ghost" id="pf-add">+ Agregar placa a mano</button></p>
+          <label>Enlace al 3MF para descargar <span class="hint">(Drive u otro; opcional)</span><input class="input" name="p_tmf" type="url" placeholder="https://drive.google.com/…"></label>
+          <label>STL para descargar <span class="hint">(uno por línea: nombre | enlace)</span><textarea class="input" name="p_stl" rows="2" placeholder="Base | https://drive.google.com/…"></textarea></label>
+          <div class="prod-est" id="pf-est"></div>
+        </fieldset>
         <div class="field">
           <label for="cf-tags">Palabras para el buscador <span class="hint">(separadas por coma)</span></label>
           <input class="input" id="cf-tags" name="tags" maxlength="200" placeholder="posavasos, cocina, regalo">
@@ -420,6 +508,7 @@ export async function renderCurate(main, params) {
   </div>`;
 
   const form = main.querySelector('#cur-form');
+  const prodEditor = setupProduccion(main);
   const val = () => {
     const fd = new FormData(form);
     return {
@@ -440,6 +529,14 @@ export async function renderCurate(main, params) {
         printTime: String(fd.get('s_printTime') || '').trim(),
         weight: String(fd.get('s_weight') || '').trim(),
         plates: String(fd.get('s_plates') || '').trim(),
+      },
+      produccion: {
+        tmf: String(fd.get('p_tmf') || '').trim(),
+        stl: String(fd.get('p_stl') || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => {
+          const [a, b] = l.includes('|') ? l.split('|') : ['', l];
+          return { nombre: a.trim() || `Pieza ${i + 1}`, url: (b || '').trim() };
+        }),
+        placas: prodEditor.get().placas,
       },
     };
   };
@@ -491,6 +588,7 @@ export async function renderCurate(main, params) {
       }
       status.innerHTML = `Publicado ✔ <a href="#/modelo/${esc(data.model.id)}">Ver la ficha</a> · Ya hay ${data.total} modelos reales.`;
       form.reset();
+      prodEditor.set(null);
       history.replaceState(history.state, '', '#/curar');
       preview();
       loadList();
@@ -508,7 +606,7 @@ export async function renderCurate(main, params) {
     const first = !prefilled;
     prefilled = true;
     if (!list.length) { box.innerHTML = '<p class="hint">Todavía no hay modelos reales. Mientras tanto el catálogo muestra los de demostración.</p>'; return; }
-    box.innerHTML = `<ul class="cur-list">${list.map((m) => `<li><img src="${esc(m.images[0])}" alt="" referrerpolicy="no-referrer" data-fallback><a href="#/modelo/${esc(m.id)}">${esc(m.title)}</a><span class="cur-list__meta">${(m.images || []).length} foto${(m.images || []).length === 1 ? '' : 's'}${m.specs ? ' · con detalles' : ''}</span><button type="button" class="btn btn--ghost" data-edit="${esc(m.id)}">Editar</button><button type="button" class="btn btn--ghost" data-del="${esc(m.id)}">Quitar</button></li>`).join('')}</ul>`;
+    box.innerHTML = `<ul class="cur-list">${list.map((m) => `<li><img src="${esc(m.images[0])}" alt="" referrerpolicy="no-referrer" data-fallback><a href="#/modelo/${esc(m.id)}">${esc(m.title)}</a><span class="cur-list__meta">${(m.images || []).length} foto${(m.images || []).length === 1 ? '' : 's'}${m.specs ? ' · con detalles' : ''}${m.produccion?.placas?.length ? ' · con precio' : ''}</span><button type="button" class="btn btn--ghost" data-edit="${esc(m.id)}">Editar</button><button type="button" class="btn btn--ghost" data-del="${esc(m.id)}">Quitar</button></li>`).join('')}</ul>`;
     published = list;
     // Si el modelo que llega del favorito ya estaba publicado, se completan los datos que el favorito no trae.
     // Solo en la primera carga (no después de publicar).
@@ -540,6 +638,10 @@ export async function renderCurate(main, params) {
     set('s_printTime', sp.printTime || '', k);
     set('s_weight', sp.weight || '', k);
     set('s_plates', sp.plates || '', k);
+    const pr = m.produccion || {};
+    set('p_tmf', pr.tmf || '', k);
+    set('p_stl', (pr.stl || []).map((s) => `${s.nombre} | ${s.url}`).join('\n'), k);
+    if (!k || !prodEditor.get().placas.length) prodEditor.set(pr);
     const lic = form.querySelector(`input[name="license"][value="${m.licenseCode}"]`);
     if (lic) lic.checked = true;
     form.elements.featured.checked = Boolean(m.featured);

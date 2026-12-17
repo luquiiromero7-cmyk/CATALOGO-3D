@@ -49,7 +49,7 @@ export function validateQuote(input, { today = todayIso() } = {}) {
 }
 
 /** Texto del mensaje de cotización (con negritas de WhatsApp y emojis). */
-export function buildQuoteMessage({ product, quantity, color, date, makerworldUrl, comment }) {
+export function buildQuoteMessage({ product, quantity, color, date, makerworldUrl, comment, estimate }) {
   const link = makerworldUrl || DEMO_LINK_TEXT;
   const note = comment && comment.trim() ? comment.trim() : '';
   return [
@@ -57,6 +57,7 @@ export function buildQuoteMessage({ product, quantity, color, date, makerworldUr
     '',
     `🛍️ *Producto:* ${product}`,
     `📦 *Cantidad:* ${quantity}`,
+    ...(estimate ? [`💲 *Precio estimado del catálogo:* ${estimate} c/u (aproximado)`] : []),
     `🎨 *Color:* ${color}`,
     `📅 *Para el:* ${formatDate(date)}`,
     '',

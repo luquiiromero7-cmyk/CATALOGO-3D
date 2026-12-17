@@ -1,6 +1,7 @@
 import { esc, ICONS } from '../lib/dom.js?v=__V__';
 import { modelImages } from '../lib/illustrations.js?v=__V__';
 import { COLOR_OPTIONS, DEMO_LINK_TEXT, validateQuote, buildQuoteMessage, buildWhatsappUrl, todayIso } from '../lib/whatsapp.js?v=__V__';
+import { precioUnidad, pesos } from '../lib/precio.js?v=__V__';
 
 const SWATCH = {
   'A elección': 'conic-gradient(#E31E24, #F5C518, #3BAA5C, #2F6FDE, #7B4FD6, #E31E24)',
@@ -37,6 +38,7 @@ export function openQuote(model, { onClose } = {}) {
           <button type="button" data-step="1" aria-label="Sumar una unidad">+</button>
         </div>
         <p class="error" id="err-quantity" aria-live="polite"></p>
+        <p class="quote-est" id="qf-est" aria-live="polite" hidden></p>
       </div>
       <fieldset class="field" data-field="color">
         <legend>¿En qué color? <span class="req">*</span></legend>
@@ -67,10 +69,23 @@ export function openQuote(model, { onClose } = {}) {
 
   const form = panel().querySelector('#quote-form');
   const qty = form.querySelector('#qf-qty');
+  const unit = model.isDemo ? null : precioUnidad(model.produccion);
+  const est = form.querySelector('#qf-est');
+  const showEst = () => {
+    if (unit == null) return;
+    const n = parseInt(qty.value, 10) || 0;
+    est.hidden = false;
+    est.innerHTML = n > 0
+      ? `Estimado: <b>${pesos(unit * n)}</b> (${pesos(unit)} c/u, IVA incluido). Es aproximado y sujeto a cambios.`
+      : `Estimado: <b>${pesos(unit)}</b> por unidad, IVA incluido.`;
+  };
+  showEst();
+  qty.addEventListener('input', showEst);
   form.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
     const n = Math.max(1, (parseInt(qty.value, 10) || 0) + Number(b.dataset.step));
     qty.value = n;
     clearError(form, 'quantity');
+    showEst();
   }));
   form.addEventListener('change', (e) => {
     if (e.target.name === 'color') {
@@ -104,7 +119,7 @@ export function openQuote(model, { onClose } = {}) {
       firstInvalid?.querySelector('input:not([type=radio]), input')?.focus({ preventScroll: true });
       return;
     }
-    const message = buildQuoteMessage({ product: model.title, makerworldUrl: originalLinkFor(model), ...result.values });
+    const message = buildQuoteMessage({ product: model.title, makerworldUrl: originalLinkFor(model), estimate: unit == null ? null : pesos(unit), ...result.values });
     const url = buildWhatsappUrl(message);
     // Abrimos WhatsApp dentro del gesto del usuario para que el navegador no lo bloquee.
     // (sin "noopener" en los parámetros: con él window.open siempre devuelve null).

@@ -142,9 +142,44 @@ export function validateCurated(input) {
       makerworldUrl: parsed.url,
       images: okImages,
       ...(cleanSpecs(input.specs) ? { specs: cleanSpecs(input.specs) } : {}),
+      ...(cleanProduccion(input.produccion) ? { produccion: cleanProduccion(input.produccion) } : {}),
       addedAt: new Date().toISOString(),
     },
   };
+}
+
+const httpsUrl = (v) => {
+  try {
+    const u = new URL(String(v || '').trim());
+    return u.protocol === 'https:' ? u.href.slice(0, 600) : '';
+  } catch {
+    return '';
+  }
+};
+const num = (v, max) => {
+  const n = Number(String(v ?? '').replace(',', '.'));
+  return Number.isFinite(n) && n > 0 && n <= max ? Math.round(n * 100) / 100 : 0;
+};
+
+/**
+ * Producción de B3D para el precio por unidad (PLA, 2 perímetros, 10 % de relleno):
+ *   { tmf: url, stl: [{ nombre, url }], placas: [{ nombre, horas, rinde, materiales: [{ color, hex, gramos }] }] }
+ * Solo se guardan placas con horas y gramos válidos.
+ */
+export function cleanProduccion(input) {
+  if (!input || typeof input !== 'object') return null;
+  const placas = (Array.isArray(input.placas) ? input.placas : []).slice(0, 30).map((p, i) => {
+    const materiales = (Array.isArray(p?.materiales) ? p.materiales : []).slice(0, 16).map((m) => {
+      const hex = String(m?.hex || '').trim().replace(/^#?([0-9a-f]{6})([0-9a-f]{2})?$/i, '#$1').toUpperCase();
+      return { color: clean(m?.color, 40) || 'Color', hex: /^#[0-9A-F]{6}$/.test(hex) ? hex : '', gramos: num(m?.gramos, 50000) };
+    }).filter((m) => m.gramos > 0);
+    return { nombre: clean(p?.nombre, 60) || `Placa ${i + 1}`, horas: num(p?.horas, 500), rinde: Math.max(1, Math.min(10000, parseInt(p?.rinde, 10) || 1)), materiales };
+  }).filter((p) => p.horas > 0 && p.materiales.length);
+  const stl = (Array.isArray(input.stl) ? input.stl : []).slice(0, 20)
+    .map((s) => ({ nombre: clean(s?.nombre, 80) || 'STL', url: httpsUrl(s?.url) })).filter((s) => s.url);
+  const tmf = httpsUrl(input.tmf);
+  if (!placas.length && !stl.length && !tmf) return null;
+  return { ...(tmf ? { tmf } : {}), stl, placas };
 }
 
 /**
@@ -155,6 +190,8 @@ export function validateCurated(input) {
 export function mergeModel(old, model, { keepRicher = false } = {}) {
   const next = { ...old, ...model, addedAt: old.addedAt };
   if (!keepRicher && !model.specs) delete next.specs; // en el formulario se pueden borrar los detalles
+  if (!keepRicher && !model.produccion) delete next.produccion;
+  if (keepRicher && old.produccion && !model.produccion) next.produccion = old.produccion;
   if (keepRicher) {
     if ((old.images || []).length > (model.images || []).length) next.images = old.images;
     if ((old.description || '').length > (model.description || '').length) next.description = old.description;

@@ -3,6 +3,48 @@ import { getModel, relatedTo } from '../lib/catalog-client.js?v=__V__';
 import { modelImages } from '../lib/illustrations.js?v=__V__';
 import { categoryById } from '../data/categories.js?v=__V__';
 import { gridHtml } from './components.js?v=__V__';
+import { PERFIL, precioUnidad, resumenFicha, pesos, horasTxt } from '../lib/precio.js?v=__V__';
+
+const gTxt = (g) => `${g.toLocaleString('es-AR', { maximumFractionDigits: g < 10 ? 1 : 0 })} g`;
+
+/** Precio estimado por unidad, cómo se calculó, materiales, placas y archivos. */
+function priceHtml(m) {
+  if (m.isDemo) return '';
+  const f = m.produccion;
+  const precio = precioUnidad(f);
+  if (precio == null) {
+    return `<section class="pricebox pricebox--none" aria-labelledby="pb-title">
+      <h2 id="pb-title" class="pricebox__label">Precio</h2>
+      <p class="pricebox__big">A cotizar</p>
+      <p class="pricebox__note">Pedí tu cotización y te pasamos el precio según cantidad, color y terminación.</p>
+    </section>`;
+  }
+  const r = resumenFicha(f);
+  const link = (label, url) => `<a class="filelink" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ${ICONS.ext}</a>`;
+  const files = [...(f.tmf ? [link('Proyecto 3MF', f.tmf)] : []), ...(f.stl || []).map((s) => link(`STL · ${s.nombre}`, s.url))];
+  return `<section class="pricebox" aria-labelledby="pb-title">
+    <h2 id="pb-title" class="pricebox__label">Precio estimado por unidad</h2>
+    <p class="pricebox__big">${pesos(precio)}</p>
+    <p class="pricebox__sub">IVA incluido · aproximado, sujeto a cambios</p>
+    <div class="pricebox__how">
+      <b>Cómo lo calculamos</b>
+      <p>Impreso en ${PERFIL.material}, con ${PERFIL.perimetros} perímetros y ${PERFIL.relleno} % de relleno, según el peso de material y el tiempo de impresión de cada placa. El precio final depende de la cantidad, los colores y las terminaciones, y lo confirma el equipo de B3D al cotizar.</p>
+    </div>
+    <div class="pricebox__stats">
+      <div><span>Material por unidad</span><b>${gTxt(r.gramos)}</b></div>
+      <div><span>Impresión por unidad</span><b>${horasTxt(r.horas)}</b></div>
+    </div>
+    <h3 class="pricebox__h">Materiales y colores</h3>
+    <ul class="pricebox__list">
+      ${r.colores.map((c) => `<li><span><i class="sw" style="background:${esc(c.hex || '#ccc')}"></i>${esc(PERFIL.material)} ${esc(c.color)}</span><b>${gTxt(c.gramos)}</b></li>`).join('')}
+    </ul>
+    <h3 class="pricebox__h">Placas</h3>
+    <ul class="pricebox__list">
+      ${f.placas.map((p) => `<li><span>${esc(p.nombre)}${p.rinde > 1 ? ` · rinde ${p.rinde} u.` : ''}</span><b>${horasTxt(p.horas)}</b></li>`).join('')}
+    </ul>
+    ${files.length ? `<h3 class="pricebox__h">Archivos</h3><div class="pricebox__files">${files.join('')}</div>` : ''}
+  </section>`;
+}
 
 export async function renderProduct(main, id) {
   const m = await getModel(id);
@@ -41,6 +83,7 @@ export async function renderProduct(main, id) {
         ${cat ? `<a class="product__cat" href="#/buscar?cat=${cat.id}">${esc(cat.name)}</a>` : ''}
         <h1 id="product-title">${esc(m.title)}</h1>
         <p class="product__author">${m.isDemo ? 'Modelo de demostración · Catálogo B3D' : `por <b>${esc(m.author || 'autor no informado')}</b> · en MakerWorld`}</p>
+        ${priceHtml(m)}
         ${descHtml(m.description)}
         ${specsHtml(m)}
         <div class="infobox">${sourceBox}</div>

@@ -1025,3 +1025,42 @@ body.is-home.past-hero .topsearch { display: flex; animation: drop .25s ease bot
   .hero__services b { font-size: 12.5px; }
   .hero--stage .hero__stage { max-width: 260px; }
 }
+
+/* Precio estimado por unidad (ficha de producto) */
+.pricebox { position: relative; border: 2px solid var(--graphite); border-radius: var(--radius); padding: 18px; margin: 0 0 16px; }
+.pricebox__label { margin: 0; font-size: 14px; font-weight: 700; color: var(--text-2); }
+.pricebox__big { margin: 2px 0 0; font-size: clamp(32px, 9vw, 42px); font-weight: 800; line-height: 1.05; color: var(--red); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pricebox__sub { margin: 4px 0 14px; font-size: 14px; color: var(--text-2); }
+.pricebox--none .pricebox__big { color: var(--graphite); }
+.pricebox__note { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
+.pricebox__how { background: var(--grey); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; color: var(--text-2); }
+.pricebox__how b { color: var(--graphite); }
+.pricebox__how p { margin: 4px 0 0; }
+.pricebox__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.pricebox__stats div { border: 1px solid var(--grey-2); border-radius: var(--radius-sm); padding: 10px 12px; }
+.pricebox__stats span { display: block; font-size: 13px; color: var(--text-2); }
+.pricebox__stats b { font-size: 18px; }
+.pricebox__h { margin: 16px 0 4px; font-size: 15px; }
+.pricebox__list { list-style: none; margin: 0; padding: 0; }
+.pricebox__list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--grey-2); font-size: 15px; }
+.pricebox__list li:last-child { border-bottom: 0; }
+.pricebox__list span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pricebox__list b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw { width: 14px; height: 14px; border-radius: 4px; flex: none; border: 1px solid rgba(23, 25, 30, .2); }
+.pricebox__files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.filelink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px; border-radius: 12px; background: var(--graphite); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
+.filelink--off { background: var(--grey); color: var(--text-3); font-weight: 600; }
+.quote-est { margin: 8px 0 0; font-size: 14px; color: var(--text-2); }
+.quote-est b { color: var(--graphite); }
+@media (min-width: 900px) { .product__info { position: static; } }
+/* Producción en #/curar */
+.prod-form__drop { display: block; border: 2px dashed var(--grey-2); border-radius: var(--radius-sm); padding: 14px; text-align: center; color: var(--text-2); cursor: pointer; }
+.prod-form__drop input { display: block; margin: 8px auto 0; max-width: 100%; }
+.prod-plate { border: 1px solid var(--grey-2); border-radius: var(--radius-sm); padding: 10px; margin-top: 10px; }
+.prod-plate__row, .prod-mat { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.prod-mat { grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) auto; margin-top: 8px; }
+.prod-mat input[type=color] { width: 44px; height: 44px; padding: 2px; border-radius: 10px; border: 1px solid var(--grey-2); background: #fff; }
+.prod-form label { font-size: 13px; color: var(--text-2); }
+.prod-x { min-height: 44px; min-width: 44px; border: 0; background: var(--grey); border-radius: 10px; }
+.prod-est { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--grey); font-size: 14px; }
+.prod-warn { color: #9a5b00; font-size: 14px; margin: 8px 0 0; }
