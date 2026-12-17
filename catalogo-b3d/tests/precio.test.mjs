@@ -23,7 +23,7 @@ test('precio por unidad: mismo cálculo que el cotizador, redondeado a $100', ()
   const prod = cleanProduccion({ placas });
   const r = resumenFicha(prod);
   assert.equal(Math.round(r.gramos), 23);
-  assert.equal(precioUnidad(prod), 3000);
+  assert.equal(precioUnidad(prod), 1700);
   assert.equal(precioUnidad(null), null);
 });
 

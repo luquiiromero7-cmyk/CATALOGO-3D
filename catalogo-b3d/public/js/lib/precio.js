@@ -3,21 +3,21 @@
 // (amortización, luz, repuestos y gastos fijos) + fallas + mano de obra,
 // y después comisiones, impuestos y margen. El cliente solo ve el precio final.
 //
-// COSTOS: actualizados el 17/12/2026. El detalle de cómo se calcularon queda fuera del repositorio (es público).
+// COSTOS: iguales a la pestaña Costos del Cotizador B3D (17/12/2026).
 // Perfil con el que se laminan todos los productos del catálogo.
 export const PERFIL = { material: 'PLA', perimetros: 2, relleno: 10 };
 
 export const COSTOS = {
-  kgPLA: 24000,        // $ por kilo de PLA
+  kgPLA: 19000,        // $ por kilo de PLA
   desperdicio: 5,      // % de purga, torre y pruebas
-  amortizacion: 136,   // $ por hora de máquina
-  luz: 118,            // $ por hora de máquina
+  amortizacion: 175,   // $ por hora de máquina
+  luz: 7,              // $ por hora de máquina
   repuestos: 20,       // $ por hora de máquina
-  fijos: 845,          // $ por hora de máquina (gastos fijos del mes repartidos)
+  fijos: 244,          // $ por hora de máquina (gastos fijos del mes repartidos)
   fallas: 5,           // % sobre material y máquina
-  horaOperario: 4150,  // $
-  minPorPlaca: 5,      // retirar y relanzar
-  minPorUnidad: 1,     // post-proceso base por unidad
+  horaOperario: 6000,  // $
+  minPorPlaca: 1,      // retirar y relanzar
+  minPorUnidad: 0,     // post-proceso base por unidad
   comision: 0, iibb: 3.5, cobro: 0, debitos: 1.2, // % sobre la venta (venta directa, efectivo o transferencia)
   iva: 21,             // %
   margen: 40,          // % de ganancia neta buscada
